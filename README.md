@@ -1,6 +1,12 @@
 # CachePilot
 
-面向程序员的智能磁盘清理工具，基于 Tauri v2 + Vue 3 构建的 macOS 桌面应用。
+<p align="center">
+  <img src="src-tauri/icons/128x128@2x.png" width="128" height="128" alt="CachePilot Icon" />
+</p>
+
+<p align="center">
+  面向程序员的智能磁盘清理工具，基于 Tauri v2 + Vue 3 构建的 macOS 桌面应用。
+</p>
 
 ## 功能特性
 

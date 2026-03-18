@@ -1,0 +1,33 @@
+import { createRouter, createWebHistory } from "vue-router";
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    {
+      path: "/",
+      redirect: "/overview",
+    },
+    {
+      path: "/overview",
+      name: "overview",
+      component: () => import("@/views/SystemOverview.vue"),
+    },
+    {
+      path: "/developer/:scene",
+      name: "developer",
+      component: () => import("@/views/DeveloperView.vue"),
+    },
+    {
+      path: "/scheduler",
+      name: "scheduler",
+      component: () => import("@/views/SchedulerView.vue"),
+    },
+    {
+      path: "/settings",
+      name: "settings",
+      component: () => import("@/views/SettingsView.vue"),
+    },
+  ],
+});
+
+export default router;

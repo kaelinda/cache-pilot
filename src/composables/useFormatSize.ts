@@ -1,0 +1,21 @@
+export function useFormatSize() {
+  function formatSize(bytes: number): string {
+    if (bytes === 0) return "0 B";
+    const units = ["B", "KB", "MB", "GB", "TB"];
+    const k = 1024;
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    const size = bytes / Math.pow(k, i);
+    return `${size.toFixed(i > 0 ? 1 : 0)} ${units[i]}`;
+  }
+
+  function formatSizeCompact(bytes: number): { value: string; unit: string } {
+    if (bytes === 0) return { value: "0", unit: "B" };
+    const units = ["B", "KB", "MB", "GB", "TB"];
+    const k = 1024;
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    const size = bytes / Math.pow(k, i);
+    return { value: size.toFixed(i > 0 ? 1 : 0), unit: units[i] };
+  }
+
+  return { formatSize, formatSizeCompact };
+}

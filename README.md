@@ -1,0 +1,96 @@
+# CachePilot
+
+面向程序员的智能磁盘清理工具，基于 Tauri v2 + Vue 3 构建的 macOS 桌面应用。
+
+## 功能特性
+
+- **系统概览** — 实时监控 CPU、内存、磁盘、网络状态
+- **开发者场景** — 针对 iOS/Android/Web/后端/AI 五大场景的智能扫描清理
+- **三种清理模式** — 安全 / 平衡 / 深度，按风险等级过滤清理项
+- **实时进度** — 基于 Tauri Events 的扫描/清理进度推送
+- **定时守护** — (规划中) 基于 macOS launchd 的定时自动清理
+- **设置持久化** — 配置 JSON 持久化 + 导出导入
+
+## iOS 开发场景支持
+
+| 规则组 | 说明 |
+|--------|------|
+| Xcode 缓存 | DerivedData、Archives、内部缓存 |
+| iOS 模拟器 | 设备数据、运行时缓存 |
+| 依赖管理 | CocoaPods、Carthage、SPM 缓存 |
+| 真机支持 | iOS/watchOS DeviceSupport 符号 |
+| 日志文件 | Xcode 日志、Instruments 数据 |
+| 构建产物 | 模块编译缓存 |
+| 大型资源 | 文档集、旧版 SDK |
+
+## 技术栈
+
+| 层级 | 技术 |
+|------|------|
+| 桌面框架 | Tauri v2 |
+| 前端框架 | Vue 3 + Composition API + TypeScript |
+| 构建工具 | Vite |
+| UI 组件 | shadcn-vue + Radix Vue |
+| 样式 | Tailwind CSS v4 (暗色 Zinc 主题) |
+| 状态管理 | Pinia |
+| 路由 | Vue Router |
+| 后端 | Rust |
+| 包管理 | pnpm |
+
+## 快速开始
+
+### 环境要求
+
+- Node.js >= 20
+- pnpm >= 8
+- Rust >= 1.75
+- Xcode Command Line Tools (macOS)
+
+### 安装依赖
+
+```bash
+pnpm install
+```
+
+### 开发模式
+
+```bash
+pnpm tauri dev
+```
+
+### 构建
+
+```bash
+pnpm tauri build
+```
+
+生成的 `.dmg` 安装包位于 `src-tauri/target/release/bundle/dmg/`。
+
+## 项目结构
+
+```
+cache-pilot/
+├── src/                          # Vue 前端
+│   ├── components/
+│   │   ├── ui/                   # shadcn-vue 原子组件
+│   │   ├── layout/               # AppLayout, AppSidebar, ContentHeader
+│   │   ├── scan/                 # ScanTrigger, ScanProgress, ScanResults
+│   │   └── clean/                # CleanProgress, CleanSummary
+│   ├── views/                    # 4 个页面视图
+│   ├── stores/                   # Pinia stores (sidebar, scan, clean)
+│   ├── composables/              # useTauriCommand, useSystemMonitor 等
+│   ├── types/                    # TypeScript 类型定义
+│   └── router/                   # Vue Router 配置
+├── src-tauri/                    # Rust 后端
+│   └── src/
+│       ├── commands/             # Tauri 命令 (system, scan, clean)
+│       ├── scanner/              # 扫描引擎 + 规则定义
+│       ├── cleaner/              # 清理引擎
+│       ├── monitor/              # 系统信息采集
+│       └── models/               # 数据模型
+└── package.json
+```
+
+## 许可证
+
+MIT

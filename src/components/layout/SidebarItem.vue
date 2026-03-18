@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { useRouter } from "vue-router";
+import { computed, ref } from "vue";
+import { useRouter, useRoute } from "vue-router";
 import {
   Monitor,
   Code,
@@ -13,9 +13,8 @@ import {
   ChevronDown,
   Apple,
 } from "lucide-vue-next";
-import { useSidebarStore, type NavItem } from "@/stores/sidebar";
+import type { NavItem } from "@/stores/sidebar";
 import { cn } from "@/lib/utils";
-import { ref } from "vue";
 
 const props = defineProps<{
   item: NavItem;
@@ -23,7 +22,7 @@ const props = defineProps<{
 }>();
 
 const router = useRouter();
-const sidebar = useSidebarStore();
+const route = useRoute();
 
 const iconMap: Record<string, unknown> = {
   Monitor,
@@ -41,16 +40,20 @@ const icon = computed(() => iconMap[props.item.icon]);
 
 const expanded = ref(true);
 const hasChildren = computed(() => !!props.item.children?.length);
-const isActive = computed(() => sidebar.activeId === props.item.id);
+
+const isActive = computed(() => {
+  if (hasChildren.value) return false;
+  return route.path === props.item.route;
+});
+
 const isChildActive = computed(() =>
-  props.item.children?.some((c) => sidebar.activeId === c.id) ?? false
+  props.item.children?.some((c) => route.path === c.route) ?? false
 );
 
 function handleClick() {
   if (hasChildren.value) {
     expanded.value = !expanded.value;
   } else {
-    sidebar.setActive(props.item.id);
     router.push(props.item.route);
   }
 }

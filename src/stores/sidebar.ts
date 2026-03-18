@@ -11,7 +11,6 @@ export interface NavItem {
 
 export const useSidebarStore = defineStore("sidebar", () => {
   const collapsed = ref(false);
-  const activeId = ref("overview");
 
   const navItems = ref<NavItem[]>([
     {
@@ -47,13 +46,9 @@ export const useSidebarStore = defineStore("sidebar", () => {
     },
   ]);
 
-  function setActive(id: string) {
-    activeId.value = id;
-  }
-
   function toggleCollapsed() {
     collapsed.value = !collapsed.value;
   }
 
-  return { collapsed, activeId, navItems, setActive, toggleCollapsed };
+  return { collapsed, navItems, toggleCollapsed };
 });

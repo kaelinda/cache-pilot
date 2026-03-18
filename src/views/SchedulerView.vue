@@ -5,6 +5,7 @@ import { Clock, Play, CheckCircle, AlertCircle } from "lucide-vue-next";
 </script>
 
 <template>
+  <div class="h-full overflow-y-auto p-6">
   <ContentHeader title="自动化" description="配置定时清理任务，让 CachePilot 自动守护磁盘空间" />
 
   <div class="grid grid-cols-4 gap-4 mb-6">
@@ -56,4 +57,5 @@ import { Clock, Play, CheckCircle, AlertCircle } from "lucide-vue-next";
       </div>
     </CardContent>
   </Card>
+  </div>
 </template>

@@ -18,6 +18,7 @@ const settings = ref({
 </script>
 
 <template>
+  <div class="h-full overflow-y-auto p-6">
   <ContentHeader title="设置" description="自定义 CachePilot 的行为和偏好" />
 
   <div class="space-y-6 max-w-2xl">
@@ -123,5 +124,6 @@ const settings = ref({
         </div>
       </CardContent>
     </Card>
+  </div>
   </div>
 </template>

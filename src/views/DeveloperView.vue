@@ -3,7 +3,6 @@ import { computed, watch } from "vue";
 import { useRoute } from "vue-router";
 import { ContentHeader } from "@/components/layout";
 import { useScanStore } from "@/stores/scan";
-import { useSidebarStore } from "@/stores/sidebar";
 import ScanTrigger from "@/components/scan/ScanTrigger.vue";
 import ScanProgress from "@/components/scan/ScanProgress.vue";
 import ScanResults from "@/components/scan/ScanResults.vue";
@@ -12,7 +11,6 @@ import CleanSummary from "@/components/clean/CleanSummary.vue";
 
 const route = useRoute();
 const scan = useScanStore();
-const sidebar = useSidebarStore();
 
 const scene = computed(() => (route.params.scene as string) || "ios");
 
@@ -27,26 +25,27 @@ const sceneLabels: Record<string, { title: string; description: string }> = {
 const currentScene = computed(() => sceneLabels[scene.value] ?? sceneLabels.ios);
 
 watch(scene, () => {
-  sidebar.setActive(scene.value);
   scan.reset();
 });
 </script>
 
 <template>
-  <ContentHeader :title="currentScene.title" :description="currentScene.description" />
+  <div class="h-full overflow-y-auto p-6">
+    <ContentHeader :title="currentScene.title" :description="currentScene.description" />
 
-  <!-- IDLE -->
-  <ScanTrigger v-if="scan.phase === 'idle'" :scene="scene" />
+    <!-- IDLE -->
+    <ScanTrigger v-if="scan.phase === 'idle'" :scene="scene" />
 
-  <!-- SCANNING -->
-  <ScanProgress v-else-if="scan.phase === 'scanning'" />
+    <!-- SCANNING -->
+    <ScanProgress v-else-if="scan.phase === 'scanning'" />
 
-  <!-- SCAN_COMPLETE -->
-  <ScanResults v-else-if="scan.phase === 'scan_complete'" :scene="scene" />
+    <!-- SCAN_COMPLETE -->
+    <ScanResults v-else-if="scan.phase === 'scan_complete'" :scene="scene" />
 
-  <!-- CLEANING -->
-  <CleanProgress v-else-if="scan.phase === 'cleaning'" />
+    <!-- CLEANING -->
+    <CleanProgress v-else-if="scan.phase === 'cleaning'" />
 
-  <!-- CLEAN_COMPLETE -->
-  <CleanSummary v-else-if="scan.phase === 'clean_complete'" :scene="scene" />
+    <!-- CLEAN_COMPLETE -->
+    <CleanSummary v-else-if="scan.phase === 'clean_complete'" :scene="scene" />
+  </div>
 </template>

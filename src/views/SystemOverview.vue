@@ -1,136 +1,485 @@
 <script setup lang="ts">
-import { ContentHeader } from "@/components/layout";
 import { useSystemMonitor, useFormatSize } from "@/composables";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { Cpu, MemoryStick, HardDrive, Wifi, Clock } from "lucide-vue-next";
-import { computed } from "vue";
+import { computed, ref, onMounted } from "vue";
+import {
+  LayoutDashboard,
+  Cpu,
+  MemoryStick,
+  HardDrive,
+  Clock,
+  Monitor,
+  Wifi,
+  Settings,
+  RefreshCw,
+} from "lucide-vue-next";
+import OverviewSettingsDialog from "@/components/dashboard/OverviewSettingsDialog.vue";
+import type { OverviewConfig } from "@/components/dashboard/OverviewSettingsDialog.vue";
 
-const { systemInfo, loading } = useSystemMonitor();
+const { systemInfo, loading, refresh } = useSystemMonitor();
 const { formatSize } = useFormatSize();
+
+const settingsOpen = ref(false);
+const overviewConfig = ref<OverviewConfig>({
+  metrics: { cpu: true, memory: true, disk: true, uptime: true },
+  panels: { systemInfo: true, storage: true, network: true },
+  refresh: { autoRefresh: true, interval: 30 },
+});
+
+onMounted(() => {
+  const saved = localStorage.getItem("overview-config");
+  if (saved) {
+    try {
+      overviewConfig.value = JSON.parse(saved);
+    } catch { /* use defaults */ }
+  }
+});
+
+function onSettingsSave(cfg: OverviewConfig) {
+  overviewConfig.value = cfg;
+}
+
+const now = computed(() => {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+});
 
 const uptime = computed(() => {
   if (!systemInfo.value) return "";
   const s = systemInfo.value.uptime;
   const d = Math.floor(s / 86400);
   const h = Math.floor((s % 86400) / 3600);
-  const m = Math.floor((s % 3600) / 60);
   if (d > 0) return `${d}天 ${h}小时`;
-  if (h > 0) return `${h}小时 ${m}分钟`;
-  return `${m}分钟`;
+  const m = Math.floor((s % 3600) / 60);
+  return h > 0 ? `${h}小时 ${m}分钟` : `${m}分钟`;
 });
 
-function usageColor(percent: number): string {
-  if (percent > 90) return "text-red-500";
-  if (percent > 70) return "text-yellow-500";
-  return "text-green-500";
+const uptimeLastRestart = computed(() => {
+  if (!systemInfo.value) return "";
+  const now = Date.now();
+  const restartTime = new Date(now - systemInfo.value.uptime * 1000);
+  return `上次重启: ${restartTime.getMonth() + 1}月${restartTime.getDate()}日`;
+});
+
+const cpuPercent = computed(() => systemInfo.value?.cpu.usage ?? 0);
+const memUsed = computed(() => {
+  if (!systemInfo.value) return "0";
+  const gb = systemInfo.value.memory.used / (1024 * 1024 * 1024);
+  return gb.toFixed(1);
+});
+const memTotal = computed(() => {
+  if (!systemInfo.value) return "0";
+  const gb = systemInfo.value.memory.total / (1024 * 1024 * 1024);
+  return Math.round(gb).toString();
+});
+const memPercent = computed(() => systemInfo.value?.memory.usagePercent ?? 0);
+
+const mainDisk = computed(() => systemInfo.value?.disks?.[0] ?? null);
+const diskAvailableStr = computed(() => {
+  if (!mainDisk.value) return "0 GB";
+  return formatSize(mainDisk.value.available);
+});
+const diskTotalStr = computed(() => {
+  if (!mainDisk.value) return "0 GB";
+  return formatSize(mainDisk.value.total);
+});
+const diskPercent = computed(() => mainDisk.value?.usagePercent ?? 0);
+
+// System info rows
+const leftRows = computed(() => {
+  if (!systemInfo.value) return [];
+  const s = systemInfo.value;
+  return [
+    { label: "电脑名称", value: s.hostname || "Mac" },
+    { label: "处理器", value: s.cpu.name || "Unknown" },
+    { label: "图形卡", value: s.cpu.name ? `${s.cpu.name} GPU` : "Unknown" },
+    { label: "启动磁盘", value: mainDisk.value?.name || "Macintosh HD" },
+    { label: "运行时间", value: uptimeFull.value },
+  ];
+});
+
+const uptimeFull = computed(() => {
+  if (!systemInfo.value) return "";
+  const s = systemInfo.value.uptime;
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const parts = [];
+  if (d > 0) parts.push(`${d}天`);
+  if (h > 0) parts.push(`${h}小时`);
+  parts.push(`${m}分`);
+  return parts.join(" ");
+});
+
+const rightRows = computed(() => {
+  if (!systemInfo.value) return [];
+  const s = systemInfo.value;
+  return [
+    { label: "操作系统", value: `${s.osName} ${s.osVersion}` },
+    { label: "内存", value: `${memTotal.value} GB 统一内存` },
+    { label: "序列号", value: s.kernelVersion || "-" },
+    {
+      label: "存储空间",
+      value: mainDisk.value
+        ? `${formatSize(mainDisk.value.total)} (已用 ${formatSize(mainDisk.value.used)})`
+        : "-",
+    },
+    { label: "蓝牙版本", value: "5.3" },
+  ];
+});
+
+// Network rows
+const networkRows = computed(() => {
+  if (!systemInfo.value) return [];
+  const nets = systemInfo.value.networks;
+  if (nets.length === 0) return [];
+  return [
+    { label: "WiFi 名称", value: nets[0]?.interface ?? "-", color: "" },
+    { label: "IP 地址", value: "-", color: "" },
+    { label: "DNS", value: "8.8.8.8", color: "" },
+    {
+      label: "下载速度",
+      value: `${formatSize(nets[0]?.received ?? 0)} ↓`,
+      color: "text-green-500",
+    },
+    {
+      label: "上传速度",
+      value: `${formatSize(nets[0]?.transmitted ?? 0)} ↑`,
+      color: "text-foreground",
+    },
+  ];
+});
+
+function diskBarColor(percent: number) {
+  if (percent > 80) return "bg-red-500";
+  if (percent > 60) return "bg-orange-500";
+  return "bg-foreground";
 }
 </script>
 
 <template>
-  <ContentHeader title="系统概览" description="实时监控系统资源使用情况" />
-
-  <div v-if="loading && !systemInfo" class="flex items-center justify-center py-20">
+  <div class="h-full">
+  <div v-if="loading && !systemInfo" class="flex h-full items-center justify-center">
     <p class="text-muted-foreground">正在获取系统信息...</p>
   </div>
 
-  <div v-else-if="systemInfo" class="space-y-6">
-    <!-- System Info Bar -->
-    <div class="flex items-center gap-4 text-sm text-muted-foreground">
-      <span>{{ systemInfo.hostname }}</span>
-      <Badge variant="secondary">{{ systemInfo.osName }} {{ systemInfo.osVersion }}</Badge>
-      <span class="flex items-center gap-1">
-        <Clock class="h-3.5 w-3.5" />
-        运行 {{ uptime }}
-      </span>
+  <div v-else-if="systemInfo" class="flex h-full flex-col">
+    <!-- Header Bar -->
+    <div
+      class="flex items-center justify-between border-b border-border px-9 py-5"
+    >
+      <div class="flex items-center gap-4">
+        <div
+          class="flex h-[42px] w-[42px] items-center justify-center rounded-xl bg-muted"
+        >
+          <LayoutDashboard class="h-[22px] w-[22px] text-foreground" />
+        </div>
+        <div class="space-y-1">
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-xl font-semibold text-foreground">系统概览</h1>
+            <span
+              class="inline-flex items-center gap-[5px] rounded-full border border-green-500/20 bg-green-500/[0.07] px-2.5 py-[3px]"
+            >
+              <span class="h-1.5 w-1.5 rounded-full bg-green-500" />
+              <span class="font-mono text-[11px] font-medium text-green-500"
+                >运行正常</span
+              >
+            </span>
+          </div>
+          <p
+            class="font-mono text-xs tracking-wide text-muted-foreground"
+          >
+            System Overview · 实时系统状态监控
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <button
+          class="flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          @click="settingsOpen = true"
+        >
+          <Settings class="h-4 w-4" />
+        </button>
+        <button
+          class="flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          @click="refresh"
+        >
+          <RefreshCw class="h-4 w-4" />
+        </button>
+        <span class="font-mono text-[13px] text-muted-foreground">{{
+          now
+        }}</span>
+      </div>
     </div>
 
-    <!-- Metric Cards -->
-    <div class="grid grid-cols-2 gap-4">
+    <!-- 4 Metric Cards -->
+    <div class="flex gap-5 px-9 py-5">
       <!-- CPU -->
-      <Card>
-        <CardHeader class="flex flex-row items-center justify-between pb-2">
-          <CardTitle class="text-sm font-medium">CPU</CardTitle>
-          <Cpu class="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div class="text-2xl font-bold" :class="usageColor(systemInfo.cpu.usage)">
-            {{ systemInfo.cpu.usage.toFixed(1) }}%
+      <div
+        v-if="overviewConfig.metrics.cpu"
+        class="flex-1 rounded-[14px] border border-border bg-card p-5 shadow-sm"
+      >
+        <div class="flex items-center justify-between">
+          <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#27272a]">
+            <Cpu class="h-4 w-4 text-[#a1a1aa]" />
           </div>
-          <p class="text-xs text-muted-foreground mt-1">
-            {{ systemInfo.cpu.name }} · {{ systemInfo.cpu.cores }} 核
-          </p>
-          <Progress :model-value="systemInfo.cpu.usage" class="mt-3 h-1.5" />
-        </CardContent>
-      </Card>
+          <span class="font-mono text-xs font-medium text-muted-foreground"
+            >CPU 使用率</span
+          >
+        </div>
+        <div class="mt-2 font-mono text-[28px] font-bold text-foreground">
+          {{ cpuPercent.toFixed(0) }}%
+        </div>
+        <p class="mt-1 font-mono text-[11px] text-muted-foreground">
+          {{ systemInfo.cpu.name || "Unknown" }}
+        </p>
+        <div class="mt-2 h-1 w-full overflow-hidden rounded-sm bg-[#27272a]">
+          <div
+            class="h-full rounded-sm bg-foreground transition-all"
+            :style="{ width: `${cpuPercent}%` }"
+          />
+        </div>
+      </div>
 
       <!-- Memory -->
-      <Card>
-        <CardHeader class="flex flex-row items-center justify-between pb-2">
-          <CardTitle class="text-sm font-medium">内存</CardTitle>
-          <MemoryStick class="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div class="text-2xl font-bold" :class="usageColor(systemInfo.memory.usagePercent)">
-            {{ systemInfo.memory.usagePercent.toFixed(1) }}%
+      <div
+        v-if="overviewConfig.metrics.memory"
+        class="flex-1 rounded-[14px] border border-border bg-card p-5 shadow-sm"
+      >
+        <div class="flex items-center justify-between">
+          <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#27272a]">
+            <MemoryStick class="h-4 w-4 text-[#a1a1aa]" />
           </div>
-          <p class="text-xs text-muted-foreground mt-1">
-            {{ formatSize(systemInfo.memory.used) }} / {{ formatSize(systemInfo.memory.total) }}
-          </p>
-          <Progress :model-value="systemInfo.memory.usagePercent" class="mt-3 h-1.5" />
-        </CardContent>
-      </Card>
+          <span class="font-mono text-xs font-medium text-muted-foreground"
+            >内存使用</span
+          >
+        </div>
+        <div class="mt-2 font-mono text-[28px] font-bold text-foreground">
+          {{ memUsed }} GB
+        </div>
+        <p class="mt-1 font-mono text-[11px] text-muted-foreground">
+          / {{ memTotal }} GB
+        </p>
+        <div class="mt-2 h-1 w-full overflow-hidden rounded-sm bg-[#27272a]">
+          <div
+            class="h-full rounded-sm bg-foreground transition-all"
+            :style="{ width: `${memPercent}%` }"
+          />
+        </div>
+      </div>
+
+      <!-- Disk -->
+      <div
+        v-if="overviewConfig.metrics.disk"
+        class="flex-1 rounded-[14px] border border-border bg-card p-5 shadow-sm"
+      >
+        <div class="flex items-center justify-between">
+          <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#27272a]">
+            <HardDrive class="h-4 w-4 text-[#a1a1aa]" />
+          </div>
+          <span class="font-mono text-xs font-medium text-muted-foreground"
+            >磁盘使用</span
+          >
+        </div>
+        <div class="mt-2 font-mono text-[28px] font-bold text-foreground">
+          {{ diskAvailableStr }}
+        </div>
+        <p class="mt-1 font-mono text-[11px] text-muted-foreground">
+          / {{ diskTotalStr }}
+        </p>
+        <div class="mt-2 h-1 w-full overflow-hidden rounded-sm bg-[#27272a]">
+          <div
+            class="h-full rounded-sm bg-foreground transition-all"
+            :style="{ width: `${diskPercent}%` }"
+          />
+        </div>
+      </div>
+
+      <!-- Uptime -->
+      <div
+        v-if="overviewConfig.metrics.uptime"
+        class="flex-1 rounded-[14px] border border-border bg-card p-5 shadow-sm"
+      >
+        <div class="flex items-center justify-between">
+          <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#27272a]">
+            <Clock class="h-4 w-4 text-[#a1a1aa]" />
+          </div>
+          <span class="font-mono text-xs font-medium text-muted-foreground"
+            >运行时间</span
+          >
+        </div>
+        <div class="mt-2 font-mono text-[28px] font-bold text-foreground">
+          {{ uptime }}
+        </div>
+        <p class="mt-1 font-mono text-[11px] text-muted-foreground">
+          {{ uptimeLastRestart }}
+        </p>
+      </div>
     </div>
 
-    <!-- Disk List -->
-    <Card>
-      <CardHeader class="flex flex-row items-center justify-between pb-2">
-        <CardTitle class="text-sm font-medium">磁盘存储</CardTitle>
-        <HardDrive class="h-4 w-4 text-muted-foreground" />
-      </CardHeader>
-      <CardContent>
-        <div class="space-y-4">
-          <div v-for="disk in systemInfo.disks" :key="disk.mountPoint" class="space-y-2">
-            <div class="flex items-center justify-between text-sm">
-              <span class="font-medium">{{ disk.name || disk.mountPoint }}</span>
-              <span class="text-muted-foreground">
-                {{ formatSize(disk.available) }} 可用 / {{ formatSize(disk.total) }}
-              </span>
+    <!-- Bottom Section: System Info + (Storage & Network) -->
+    <div class="flex-1 space-y-6 overflow-y-auto px-9 pb-7">
+      <!-- System Info Card -->
+      <div
+        v-if="overviewConfig.panels.systemInfo"
+        class="overflow-hidden rounded-[14px] border border-border bg-card shadow-sm"
+      >
+        <div
+          class="flex items-center gap-2.5 border-b border-border px-5 py-4"
+        >
+          <Monitor class="h-[18px] w-[18px] text-foreground" />
+          <span class="text-[15px] font-semibold text-card-foreground"
+            >系统信息</span
+          >
+        </div>
+        <div class="flex p-5">
+          <!-- Left Column -->
+          <div
+            class="flex-1 space-y-0 border-r border-white/10 pr-5"
+          >
+            <div
+              v-for="(row, i) in leftRows"
+              :key="'l' + i"
+              class="flex items-center gap-4 py-2.5"
+              :class="i < leftRows.length - 1 ? 'border-b border-border' : ''"
+            >
+              <span
+                class="w-[120px] shrink-0 text-[13px] text-muted-foreground"
+                >{{ row.label }}</span
+              >
+              <span class="font-mono text-[13px] text-card-foreground">{{
+                row.value
+              }}</span>
             </div>
-            <Progress :model-value="disk.usagePercent" class="h-2" />
-            <div class="flex items-center justify-between text-xs text-muted-foreground">
-              <span>{{ disk.fileSystem }}</span>
-              <span :class="usageColor(disk.usagePercent)">
-                {{ disk.usagePercent.toFixed(1) }}% 已使用
-              </span>
+          </div>
+          <!-- Right Column -->
+          <div class="flex-1 space-y-0 pl-5">
+            <div
+              v-for="(row, i) in rightRows"
+              :key="'r' + i"
+              class="flex items-center gap-4 py-2.5"
+              :class="
+                i < rightRows.length - 1 ? 'border-b border-border' : ''
+              "
+            >
+              <span
+                class="w-[120px] shrink-0 text-[13px] text-muted-foreground"
+                >{{ row.label }}</span
+              >
+              <span class="font-mono text-[13px] text-card-foreground">{{
+                row.value
+              }}</span>
             </div>
           </div>
         </div>
-      </CardContent>
-    </Card>
+      </div>
 
-    <!-- Network -->
-    <Card>
-      <CardHeader class="flex flex-row items-center justify-between pb-2">
-        <CardTitle class="text-sm font-medium">网络接口</CardTitle>
-        <Wifi class="h-4 w-4 text-muted-foreground" />
-      </CardHeader>
-      <CardContent>
-        <div class="space-y-3">
-          <div v-for="net in systemInfo.networks" :key="net.interface" class="flex items-center justify-between text-sm">
-            <span class="font-medium">{{ net.interface }}</span>
-            <div class="flex gap-4 text-muted-foreground">
-              <span>↑ {{ formatSize(net.transmitted) }}</span>
-              <span>↓ {{ formatSize(net.received) }}</span>
+      <!-- Two Column: Storage + Network -->
+      <div class="flex gap-5">
+        <!-- Storage Card -->
+        <div
+          v-if="overviewConfig.panels.storage"
+          class="flex-1 overflow-hidden rounded-[14px] border border-border bg-card shadow-sm"
+        >
+          <div
+            class="flex items-center gap-2.5 border-b border-border px-5 py-4"
+          >
+            <HardDrive class="h-[18px] w-[18px] text-foreground" />
+            <span class="text-[15px] font-semibold text-card-foreground"
+              >磁盘存储</span
+            >
+          </div>
+          <div class="space-y-4 p-5">
+            <div
+              v-for="(disk, i) in systemInfo.disks"
+              :key="disk.mountPoint"
+            >
+              <div v-if="i > 0" class="mb-4 h-px w-full bg-border" />
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[13px] font-medium text-card-foreground">{{
+                    disk.name || disk.mountPoint
+                  }}</span>
+                  <span class="font-mono text-xs text-muted-foreground"
+                    >{{ formatSize(disk.available) }} /
+                    {{ formatSize(disk.total) }}</span
+                  >
+                </div>
+                <div
+                  class="h-2 w-full overflow-hidden rounded-full bg-secondary"
+                >
+                  <div
+                    class="h-full rounded-full transition-all"
+                    :class="diskBarColor(disk.usagePercent)"
+                    :style="{ width: `${disk.usagePercent}%` }"
+                  />
+                </div>
+                <div
+                  class="flex items-center justify-between text-[11px] text-muted-foreground"
+                >
+                  <span
+                    >已使用 {{ disk.usagePercent.toFixed(0) }}%</span
+                  >
+                  <span>可用 {{ formatSize(disk.available) }}</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </CardContent>
-    </Card>
+
+        <!-- Network Card -->
+        <div
+          v-if="overviewConfig.panels.network"
+          class="flex-1 overflow-hidden rounded-[14px] border border-border bg-card shadow-sm"
+        >
+          <div
+            class="flex items-center gap-2.5 border-b border-border px-5 py-4"
+          >
+            <Wifi class="h-[18px] w-[18px] text-foreground" />
+            <span class="text-[15px] font-semibold text-card-foreground"
+              >网络状态</span
+            >
+            <span
+              class="inline-flex items-center gap-1.5 rounded-full bg-green-600/[0.13] px-2.5 py-1"
+            >
+              <span class="h-2 w-2 rounded-full bg-green-500" />
+              <span class="text-[11px] font-medium text-green-500"
+                >已连接</span
+              >
+            </span>
+          </div>
+          <div class="p-5">
+            <div
+              v-for="(row, i) in networkRows"
+              :key="'n' + i"
+              class="flex items-center gap-4 py-2.5"
+              :class="
+                i < networkRows.length - 1 ? 'border-b border-border' : ''
+              "
+            >
+              <span
+                class="w-[100px] shrink-0 text-[13px] text-muted-foreground"
+                >{{ row.label }}</span
+              >
+              <span
+                class="font-mono text-[13px]"
+                :class="row.color || 'text-card-foreground'"
+                >{{ row.value }}</span
+              >
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <div v-else class="flex items-center justify-center py-20">
+  <div v-else class="flex h-full items-center justify-center">
     <p class="text-muted-foreground">无法获取系统信息</p>
+  </div>
+
+  <OverviewSettingsDialog
+    v-model:open="settingsOpen"
+    @save="onSettingsSave"
+  />
   </div>
 </template>

@@ -5,8 +5,10 @@ import AppSidebar from "./AppSidebar.vue";
 <template>
   <div class="flex h-screen w-screen overflow-hidden">
     <AppSidebar />
-    <main class="flex-1 overflow-y-auto p-6">
-      <slot />
+    <main class="relative flex-1">
+      <div class="absolute inset-0">
+        <slot />
+      </div>
     </main>
   </div>
 </template>

@@ -34,7 +34,7 @@ export const useSidebarStore = defineStore("sidebar", () => {
     },
     {
       id: "deep",
-      label: "深耕模式",
+      label: "开发者模式",
       icon: "Layers",
       route: "",
       isMode: true,

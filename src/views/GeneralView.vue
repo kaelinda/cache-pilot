@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
+import { invoke } from "@tauri-apps/api/core";
 import { useScanStore } from "@/stores/scan";
 import { useCleanStore } from "@/stores/clean";
 import { useFormatSize } from "@/composables";
@@ -26,6 +27,7 @@ import {
   HardDrive,
   Code2,
   AlertTriangle,
+  FolderOpen,
 } from "lucide-vue-next";
 import type { CleanMode, RuleGroup } from "@/types";
 
@@ -131,6 +133,15 @@ function groupSize(group: RuleGroup) {
 
 // ── 是否深度模式 ──
 const isDeepMode = computed(() => scan.activeMode === "deep");
+
+// ── Show in Finder ──
+async function showInFinder(path: string) {
+  try {
+    await invoke("show_in_finder", { path });
+  } catch (e) {
+    console.error("Show in Finder failed:", e);
+  }
+}
 </script>
 
 <template>
@@ -321,6 +332,13 @@ const isDeepMode = computed(() => scan.activeMode === "deep");
                 <span class="text-[13px] font-medium text-muted-foreground">
                   {{ formatSize(rule.size) }}
                 </span>
+                <button
+                  class="rounded p-1 text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground"
+                  title="在 Finder 中显示"
+                  @click.stop="showInFinder(rule.path)"
+                >
+                  <FolderOpen class="h-3.5 w-3.5" />
+                </button>
               </div>
             </div>
           </div>

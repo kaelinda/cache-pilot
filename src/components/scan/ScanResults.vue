@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { invoke } from "@tauri-apps/api/core";
 import { Trash2, RotateCcw, Shield, Scale, Zap, FolderOpen } from "lucide-vue-next";
 import type { CleanMode } from "@/types";
 
@@ -26,6 +27,14 @@ function badgeVariant(level: CleanMode) {
   if (level === "safe") return "secondary" as const;
   if (level === "balanced") return "default" as const;
   return "destructive" as const;
+}
+
+async function showInFinder(path: string) {
+  try {
+    await invoke("show_in_finder", { path });
+  } catch (e) {
+    console.error("Show in Finder failed:", e);
+  }
 }
 
 function handleClean() {
@@ -116,6 +125,13 @@ function handleClean() {
                 <div class="flex items-center gap-4 text-xs text-muted-foreground">
                   <span>{{ rule.fileCount }} 文件</span>
                   <span class="font-medium text-foreground">{{ formatSize(rule.size) }}</span>
+                  <button
+                    class="rounded p-1 text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground"
+                    title="在 Finder 中显示"
+                    @click.stop="showInFinder(rule.path)"
+                  >
+                    <FolderOpen class="h-3.5 w-3.5" />
+                  </button>
                 </div>
               </div>
             </div>

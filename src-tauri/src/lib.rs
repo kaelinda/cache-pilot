@@ -14,6 +14,7 @@ pub fn run() {
         .manage(Mutex::new(ScanState::default()))
         .invoke_handler(tauri::generate_handler![
             commands::system::get_system_info,
+            commands::system::show_in_finder,
             commands::scan::start_scan,
             commands::scan::cancel_scan,
             commands::clean::start_clean,

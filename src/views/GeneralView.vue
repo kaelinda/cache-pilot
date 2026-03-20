@@ -28,6 +28,8 @@ import {
   Code2,
   AlertTriangle,
   FolderOpen,
+  Loader,
+  X,
 } from "lucide-vue-next";
 import type { CleanMode, RuleGroup } from "@/types";
 
@@ -126,11 +128,12 @@ const tabs: { id: CleanMode; label: string }[] = [
 
 // ── 清理 ──
 function handleClean() {
-  const selectedPaths = scan.filteredGroups
-    .flatMap((g) => g.rules.filter((r) => r.checked).map((r) => r.path));
-  if (selectedPaths.length === 0) return;
+  const selectedRules = scan.filteredGroups
+    .flatMap((g) => g.rules.filter((r) => r.checked).map((r) => ({ name: r.name, path: r.path, size: r.size })));
+  if (selectedRules.length === 0) return;
+  const selectedPaths = selectedRules.map((r) => r.path);
   scan.phase = "cleaning";
-  clean.startClean(selectedPaths, true);
+  clean.startClean(selectedPaths, true, selectedRules);
 }
 
 // ── 分组大小 ──
@@ -184,8 +187,51 @@ async function showInFinder(path: string) {
     </template>
 
     <template v-else-if="scan.phase === 'cleaning'">
-      <div class="flex-1 overflow-y-auto p-6">
+      <!-- Top Bar -->
+      <div class="flex items-center justify-between border-b border-border px-7 py-3.5">
+        <div class="flex items-center gap-4">
+          <div class="flex h-[42px] w-[42px] items-center justify-center rounded-xl bg-muted">
+            <LayoutGrid class="h-5 w-5 text-primary" />
+          </div>
+          <div>
+            <div class="flex items-center gap-2.5">
+              <h2 class="text-lg font-semibold text-foreground">{{ currentSub.title }}</h2>
+              <Badge variant="outline" class="gap-1.5 border-amber-500/30 bg-amber-500/10 text-amber-500">
+                <span class="h-2 w-2 rounded-full bg-amber-500" />
+                清理中...
+              </Badge>
+            </div>
+            <p class="text-[13px] text-muted-foreground">{{ currentSub.desc }}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1">
+          <Button variant="ghost" size="icon" class="h-9 w-9 text-muted-foreground opacity-40" disabled>
+            <RotateCw class="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </div>
+
+      <!-- Content Area -->
+      <div class="flex flex-1 flex-col overflow-y-auto px-7 py-5">
         <CleanProgress />
+      </div>
+
+      <!-- Action Bar -->
+      <div class="flex items-center justify-between border-t border-border bg-card px-8 py-4">
+        <div class="flex items-center gap-6 font-mono text-[13px]">
+          <span class="flex items-center gap-1.5 text-amber-500">
+            <Loader class="h-4 w-4" />
+            正在清理 {{ clean.progress?.cleanedFiles ?? 0 }} / {{ clean.progress?.totalFiles ?? 0 }} 项
+          </span>
+          <span class="flex items-center gap-1.5 text-muted-foreground">
+            <HardDrive class="h-4 w-4" />
+            已释放 {{ formatSize(clean.progress?.cleanedSize ?? 0) }}
+          </span>
+        </div>
+        <Button variant="destructive" size="sm" class="gap-1.5" @click="scan.cancelScan(); clean.reset(); scan.phase = 'idle'">
+          <X class="h-4 w-4" />
+          取消清理
+        </Button>
       </div>
     </template>
 

@@ -10,10 +10,13 @@ export const useScanStore = defineStore("scan", () => {
   const result = ref<ScanResult | null>(null);
   const activeMode = ref<CleanMode>("balanced");
   const error = ref<string | null>(null);
+  /** 勾选变化计数器，驱动 computed 重算 */
+  const _tick = ref(0);
   let unlistenProgress: UnlistenFn | null = null;
   let unlistenComplete: UnlistenFn | null = null;
 
   const filteredGroups = computed<RuleGroup[]>(() => {
+    void _tick.value; // 订阅勾选变化
     if (!result.value) return [];
     return result.value.groups.map((group) => ({
       ...group,
@@ -25,20 +28,30 @@ export const useScanStore = defineStore("scan", () => {
     })).filter((g) => g.rules.length > 0);
   });
 
-  const filteredTotalSize = computed(() =>
-    filteredGroups.value.reduce(
+  const filteredTotalSize = computed(() => {
+    void _tick.value;
+    return filteredGroups.value.reduce(
       (sum, g) => sum + g.rules.reduce((s, r) => s + r.size, 0),
-      0
-    )
-  );
+      0,
+    );
+  });
 
-  const selectedSize = computed(() =>
-    filteredGroups.value.reduce(
+  const selectedSize = computed(() => {
+    void _tick.value;
+    return filteredGroups.value.reduce(
       (sum, g) =>
         sum + g.rules.filter((r) => r.checked).reduce((s, r) => s + r.size, 0),
-      0
-    )
-  );
+      0,
+    );
+  });
+
+  const selectedCount = computed(() => {
+    void _tick.value;
+    return filteredGroups.value.reduce(
+      (sum, g) => sum + g.rules.filter((r) => r.checked).length,
+      0,
+    );
+  });
 
   async function startScan(scene: string) {
     phase.value = "scanning";
@@ -84,7 +97,10 @@ export const useScanStore = defineStore("scan", () => {
     const group = result.value.groups.find((g) => g.id === groupId);
     if (!group) return;
     const rule = group.rules.find((r) => r.id === ruleId);
-    if (rule) rule.checked = !rule.checked;
+    if (rule) {
+      rule.checked = !rule.checked;
+      _tick.value++;
+    }
   }
 
   function toggleGroup(groupId: string) {
@@ -93,6 +109,7 @@ export const useScanStore = defineStore("scan", () => {
     if (!group) return;
     const allChecked = group.rules.every((r) => r.checked);
     group.rules.forEach((r) => (r.checked = !allChecked));
+    _tick.value++;
   }
 
   function reset() {
@@ -100,6 +117,7 @@ export const useScanStore = defineStore("scan", () => {
     progress.value = null;
     result.value = null;
     error.value = null;
+    _tick.value = 0;
     cleanup();
   }
 
@@ -119,6 +137,7 @@ export const useScanStore = defineStore("scan", () => {
     filteredGroups,
     filteredTotalSize,
     selectedSize,
+    selectedCount,
     startScan,
     cancelScan,
     setMode,

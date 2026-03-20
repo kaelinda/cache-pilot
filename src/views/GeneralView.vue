@@ -63,6 +63,13 @@ const currentSub = computed(() => subLabels[sub.value] ?? subLabels.basic);
 
 watch(sub, () => scan.reset());
 
+// 清理完成后切换 phase
+watch(() => clean.result, (val) => {
+  if (val && scan.phase === "cleaning") {
+    scan.phase = "clean_complete";
+  }
+});
+
 // ── 图标映射 ──
 const groupIconMap: Record<string, typeof Trash2> = {
   trash: Trash2,
@@ -183,7 +190,7 @@ async function showInFinder(path: string) {
     </template>
 
     <template v-else-if="scan.phase === 'clean_complete'">
-      <div class="flex-1 overflow-y-auto p-6">
+      <div class="flex flex-1 flex-col overflow-y-auto p-6">
         <CleanSummary :scene="scene" />
       </div>
     </template>

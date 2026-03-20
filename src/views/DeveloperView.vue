@@ -3,6 +3,7 @@ import { computed, watch } from "vue";
 import { useRoute } from "vue-router";
 import { ContentHeader } from "@/components/layout";
 import { useScanStore } from "@/stores/scan";
+import { useCleanStore } from "@/stores/clean";
 import ScanTrigger from "@/components/scan/ScanTrigger.vue";
 import ScanProgress from "@/components/scan/ScanProgress.vue";
 import ScanResults from "@/components/scan/ScanResults.vue";
@@ -11,6 +12,7 @@ import CleanSummary from "@/components/clean/CleanSummary.vue";
 
 const route = useRoute();
 const scan = useScanStore();
+const clean = useCleanStore();
 
 const scene = computed(() => (route.params.scene as string) || "ios");
 
@@ -27,6 +29,13 @@ const currentScene = computed(() => sceneLabels[scene.value] ?? sceneLabels.ios)
 
 watch(scene, () => {
   scan.reset();
+});
+
+// 清理完成后切换 phase
+watch(() => clean.result, (val) => {
+  if (val && scan.phase === "cleaning") {
+    scan.phase = "clean_complete";
+  }
 });
 </script>
 

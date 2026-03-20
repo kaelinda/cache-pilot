@@ -2,9 +2,8 @@
 import { useScanStore } from "@/stores/scan";
 import { useCleanStore } from "@/stores/clean";
 import { useFormatSize } from "@/composables";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CheckCircle, RotateCcw } from "lucide-vue-next";
+import { CircleCheckBig, RotateCw, ArrowLeft } from "lucide-vue-next";
 
 defineProps<{ scene: string }>();
 const scan = useScanStore();
@@ -15,28 +14,62 @@ function handleRescan() {
   clean.reset();
   scan.reset();
 }
+
+function handleBack() {
+  clean.reset();
+  scan.phase = "idle";
+}
 </script>
 
 <template>
-  <Card>
-    <CardContent class="flex flex-col items-center gap-4 py-12">
-      <CheckCircle class="h-12 w-12 text-green-500" />
-      <h3 class="text-lg font-semibold">清理完成</h3>
+  <div class="flex flex-1 flex-col items-center justify-center gap-8">
+    <!-- Icon -->
+    <div class="flex h-[88px] w-[88px] items-center justify-center rounded-full bg-emerald-500/10">
+      <CircleCheckBig class="h-11 w-11 text-emerald-500" />
+    </div>
 
-      <div v-if="clean.result" class="space-y-1 text-center text-sm text-muted-foreground">
-        <p>
-          已释放 <span class="font-medium text-foreground">{{ formatSize(clean.result.cleanedSize) }}</span> 空间
-        </p>
-        <p>清理 {{ clean.result.cleanedFiles }} 个文件，耗时 {{ (clean.result.duration / 1000).toFixed(1) }}s</p>
-        <p v-if="clean.result.failedFiles > 0" class="text-yellow-500">
-          {{ clean.result.failedFiles }} 个文件清理失败
-        </p>
+    <!-- Title -->
+    <div class="space-y-2 text-center">
+      <h2 class="text-2xl font-bold text-foreground">清理完成</h2>
+      <p class="text-sm text-muted-foreground">已成功释放磁盘空间，您的系统更加轻快</p>
+    </div>
+
+    <!-- Freed Size -->
+    <div v-if="clean.result" class="space-y-1 text-center">
+      <p class="font-mono text-5xl font-bold text-emerald-500">
+        {{ formatSize(clean.result.cleanedSize) }}
+      </p>
+      <p class="text-[13px] text-muted-foreground">磁盘空间已释放</p>
+    </div>
+
+    <!-- Stats Row -->
+    <div v-if="clean.result" class="grid w-full max-w-[480px] grid-cols-3 divide-x divide-border rounded-[10px] border border-border bg-card">
+      <div class="flex flex-col items-center gap-1 py-5">
+        <span class="font-mono text-[22px] font-bold text-foreground">{{ clean.result.cleanedFiles }}</span>
+        <span class="text-[11px] font-medium text-muted-foreground">已清理文件</span>
       </div>
+      <div class="flex flex-col items-center gap-1 py-5">
+        <span class="font-mono text-[22px] font-bold text-foreground">{{ (clean.result.duration / 1000).toFixed(1) }}s</span>
+        <span class="text-[11px] font-medium text-muted-foreground">清理耗时</span>
+      </div>
+      <div class="flex flex-col items-center gap-1 py-5">
+        <span class="font-mono text-[22px] font-bold" :class="clean.result.failedFiles > 0 ? 'text-red-500' : 'text-emerald-500'">
+          {{ clean.result.failedFiles }}
+        </span>
+        <span class="text-[11px] font-medium text-muted-foreground">清理失败</span>
+      </div>
+    </div>
 
-      <Button class="mt-4 gap-2" @click="handleRescan">
-        <RotateCcw class="h-4 w-4" />
+    <!-- Action Buttons -->
+    <div class="flex items-center gap-3">
+      <Button variant="outline" size="sm" class="gap-1.5" @click="handleBack">
+        <ArrowLeft class="h-4 w-4" />
+        返回概览
+      </Button>
+      <Button size="sm" class="gap-1.5" @click="handleRescan">
+        <RotateCw class="h-4 w-4" />
         重新扫描
       </Button>
-    </CardContent>
-  </Card>
+    </div>
+  </div>
 </template>

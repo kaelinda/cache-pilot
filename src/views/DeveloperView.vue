@@ -9,6 +9,7 @@ import ScanProgress from "@/components/scan/ScanProgress.vue";
 import ScanResults from "@/components/scan/ScanResults.vue";
 import CleanProgress from "@/components/clean/CleanProgress.vue";
 import CleanSummary from "@/components/clean/CleanSummary.vue";
+import { Construction } from "lucide-vue-next";
 
 const route = useRoute();
 const scan = useScanStore();
@@ -26,6 +27,7 @@ const sceneLabels: Record<string, { title: string; description: string }> = {
 };
 
 const currentScene = computed(() => sceneLabels[scene.value] ?? sceneLabels.ios);
+const isSupported = computed(() => scene.value === "ios");
 
 watch(scene, () => {
   scan.reset();
@@ -43,10 +45,26 @@ watch(() => clean.result, (val) => {
   <div class="h-full overflow-y-auto p-6">
     <ContentHeader :title="currentScene.title" :description="currentScene.description" />
 
-    <ScanTrigger v-if="scan.phase === 'idle'" :scene="scene" />
-    <ScanProgress v-else-if="scan.phase === 'scanning'" />
-    <ScanResults v-else-if="scan.phase === 'scan_complete'" :scene="scene" />
-    <CleanProgress v-else-if="scan.phase === 'cleaning'" />
-    <CleanSummary v-else-if="scan.phase === 'clean_complete'" :scene="scene" />
+    <!-- 已支持的场景：iOS -->
+    <template v-if="isSupported">
+      <ScanTrigger v-if="scan.phase === 'idle'" :scene="scene" />
+      <ScanProgress v-else-if="scan.phase === 'scanning'" />
+      <ScanResults v-else-if="scan.phase === 'scan_complete'" :scene="scene" />
+      <CleanProgress v-else-if="scan.phase === 'cleaning'" />
+      <CleanSummary v-else-if="scan.phase === 'clean_complete'" :scene="scene" />
+    </template>
+
+    <!-- 未支持的场景：敬请期待 -->
+    <div v-else class="flex flex-col items-center justify-center gap-6 py-24">
+      <div class="flex h-20 w-20 items-center justify-center rounded-2xl bg-muted">
+        <Construction class="h-10 w-10 text-muted-foreground" />
+      </div>
+      <div class="space-y-2 text-center">
+        <h3 class="text-lg font-semibold text-foreground">敬请期待</h3>
+        <p class="text-sm text-muted-foreground">
+          {{ currentScene.title }} 场景正在开发中，后续版本将逐步支持
+        </p>
+      </div>
+    </div>
   </div>
 </template>

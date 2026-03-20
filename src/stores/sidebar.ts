@@ -15,8 +15,8 @@ export interface NavItem {
 
 export const useSidebarStore = defineStore("sidebar", () => {
   const collapsed = ref(false);
-  /** 当前展开的模式 id */
-  const expandedMode = ref<string>("deep");
+  /** 当前展开的模式 id 集合（支持多个同时展开） */
+  const expandedModes = ref<Set<string>>(new Set(["deep"]));
 
   const navItems = ref<NavItem[]>([
     {
@@ -78,8 +78,14 @@ export const useSidebarStore = defineStore("sidebar", () => {
   }
 
   function toggleMode(modeId: string) {
-    expandedMode.value = expandedMode.value === modeId ? "" : modeId;
+    const next = new Set(expandedModes.value);
+    if (next.has(modeId)) {
+      next.delete(modeId);
+    } else {
+      next.add(modeId);
+    }
+    expandedModes.value = next;
   }
 
-  return { collapsed, expandedMode, navItems, toggleCollapsed, toggleMode };
+  return { collapsed, expandedModes, navItems, toggleCollapsed, toggleMode };
 });

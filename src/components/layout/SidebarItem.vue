@@ -51,7 +51,7 @@ const iconMap: Record<string, unknown> = {
 const icon = computed(() => iconMap[props.item.icon]);
 
 const isExpanded = computed(() =>
-  props.item.isMode ? sidebar.expandedMode === props.item.id : false
+  props.item.isMode ? sidebar.expandedModes.has(props.item.id) : false
 );
 
 const isActive = computed(() => {

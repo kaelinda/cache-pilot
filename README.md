@@ -10,10 +10,13 @@
 
 ## 功能特性
 
-- **系统概览** — 实时监控 CPU、内存、磁盘、网络状态
-- **开发者场景** — 针对 iOS/Android/Web/后端/AI 五大场景的智能扫描清理
+- **系统概览** — 实时监控 CPU、内存、磁盘、网络状态，支持自定义概览面板
+- **开发者模式** — 针对 iOS/Android/Web/后端/AI/Agent 六大场景的智能扫描清理
+- **通用模式** — 基础分类（废纸篓/浏览器/邮件缓存）、大文件扫描、专业开发缓存
 - **三种清理模式** — 安全 / 平衡 / 深度，按风险等级过滤清理项
+- **清理完成页** — 可视化展示释放空间、清理文件数、耗时等统计信息
 - **实时进度** — 基于 Tauri Events 的扫描/清理进度推送
+- **Show in Finder** — 一键定位文件所在目录
 - **定时守护** — (规划中) 基于 macOS launchd 的定时自动清理
 - **设置持久化** — 配置 JSON 持久化 + 导出导入
 
@@ -36,7 +39,7 @@
 | 桌面框架 | Tauri v2 |
 | 前端框架 | Vue 3 + Composition API + TypeScript |
 | 构建工具 | Vite |
-| UI 组件 | shadcn-vue + Radix Vue |
+| UI 组件 | shadcn-vue + Reka UI |
 | 样式 | Tailwind CSS v4 (暗色 Zinc 主题) |
 | 状态管理 | Pinia |
 | 路由 | Vue Router |
@@ -82,8 +85,8 @@ cache-pilot/
 │   │   ├── layout/               # AppLayout, AppSidebar, ContentHeader
 │   │   ├── scan/                 # ScanTrigger, ScanProgress, ScanResults
 │   │   └── clean/                # CleanProgress, CleanSummary
-│   ├── views/                    # 4 个页面视图
-│   ├── stores/                   # Pinia stores (sidebar, scan, clean)
+│   ├── views/                    # 页面视图 (Overview, Developer, General, Scheduler, Settings)
+│   ├── stores/                   # Pinia stores (sidebar, scan, clean, settings)
 │   ├── composables/              # useTauriCommand, useSystemMonitor 等
 │   ├── types/                    # TypeScript 类型定义
 │   └── router/                   # Vue Router 配置

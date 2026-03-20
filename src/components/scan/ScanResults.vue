@@ -4,7 +4,6 @@ import { useCleanStore } from "@/stores/clean";
 import { useFormatSize } from "@/composables";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -23,11 +22,6 @@ const modeLabels: Record<CleanMode, { label: string; icon: typeof Shield }> = {
   deep: { label: "深度", icon: Zap },
 };
 
-function badgeVariant(level: CleanMode) {
-  if (level === "safe") return "secondary" as const;
-  if (level === "balanced") return "default" as const;
-  return "destructive" as const;
-}
 
 async function showInFinder(path: string) {
   try {
@@ -38,11 +32,11 @@ async function showInFinder(path: string) {
 }
 
 function handleClean() {
-  const selectedIds = scan.filteredGroups
-    .flatMap((g) => g.rules.filter((r) => r.checked).map((r) => r.id));
-  if (selectedIds.length === 0) return;
+  const selectedPaths = scan.filteredGroups
+    .flatMap((g) => g.rules.filter((r) => r.checked).map((r) => r.path));
+  if (selectedPaths.length === 0) return;
   scan.phase = "cleaning";
-  clean.startClean(selectedIds, true);
+  clean.startClean(selectedPaths, true);
 }
 </script>
 
@@ -92,8 +86,8 @@ function handleClean() {
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-3">
                 <Checkbox
-                  :checked="group.rules.every((r) => r.checked)"
-                  @update:checked="scan.toggleGroup(group.id)"
+                  :model-value="group.rules.every((r) => r.checked)"
+                  @update:model-value="scan.toggleGroup(group.id)"
                 />
                 <FolderOpen class="h-4 w-4 text-muted-foreground" />
                 <CardTitle class="text-sm">{{ group.name }}</CardTitle>
@@ -114,13 +108,21 @@ function handleClean() {
               >
                 <div class="flex items-center gap-3">
                   <Checkbox
-                    :checked="rule.checked"
-                    @update:checked="scan.toggleRule(group.id, rule.id)"
+                    :model-value="rule.checked"
+                    @update:model-value="scan.toggleRule(group.id, rule.id)"
                   />
                   <span class="text-sm">{{ rule.name }}</span>
-                  <Badge :variant="badgeVariant(rule.safetyLevel)" class="text-[10px] px-1.5">
-                    {{ modeLabels[rule.safetyLevel].label }}
-                  </Badge>
+                  <span
+                    v-if="rule.safetyLevel !== 'safe'"
+                    class="flex items-center gap-1 text-[11px]"
+                    :class="rule.safetyLevel === 'deep' ? 'text-red-500' : 'text-amber-500'"
+                  >
+                    <span
+                      class="h-1.5 w-1.5 rounded-full"
+                      :class="rule.safetyLevel === 'deep' ? 'bg-red-500' : 'bg-amber-500'"
+                    />
+                    {{ rule.safetyLevel === "deep" ? "高风险" : "需确认" }}
+                  </span>
                 </div>
                 <div class="flex items-center gap-4 text-xs text-muted-foreground">
                   <span>{{ rule.fileCount }} 文件</span>

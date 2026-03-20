@@ -119,11 +119,11 @@ const tabs: { id: CleanMode; label: string }[] = [
 
 // ── 清理 ──
 function handleClean() {
-  const selectedIds = scan.filteredGroups
-    .flatMap((g) => g.rules.filter((r) => r.checked).map((r) => r.id));
-  if (selectedIds.length === 0) return;
+  const selectedPaths = scan.filteredGroups
+    .flatMap((g) => g.rules.filter((r) => r.checked).map((r) => r.path));
+  if (selectedPaths.length === 0) return;
   scan.phase = "cleaning";
-  clean.startClean(selectedIds, true);
+  clean.startClean(selectedPaths, true);
 }
 
 // ── 分组大小 ──
@@ -313,8 +313,8 @@ async function showInFinder(path: string) {
             >
               <div class="flex items-center gap-3">
                 <Checkbox
-                  :checked="rule.checked"
-                  @update:checked="scan.toggleRule(group.id, rule.id)"
+                  :model-value="rule.checked"
+                  @update:model-value="scan.toggleRule(group.id, rule.id)"
                 />
                 <div>
                   <span class="text-[13px] text-foreground">{{ rule.name }}</span>
@@ -322,13 +322,17 @@ async function showInFinder(path: string) {
                 </div>
               </div>
               <div class="flex items-center gap-2.5">
-                <Badge
+                <span
                   v-if="rule.safetyLevel !== 'safe'"
-                  :variant="rule.safetyLevel === 'deep' ? 'destructive' : 'default'"
-                  class="text-[10px]"
+                  class="flex items-center gap-1 text-[11px]"
+                  :class="rule.safetyLevel === 'deep' ? 'text-red-500' : 'text-amber-500'"
                 >
-                  {{ rule.safetyLevel === "deep" ? "谨慎" : "确认" }}
-                </Badge>
+                  <span
+                    class="h-1.5 w-1.5 rounded-full"
+                    :class="rule.safetyLevel === 'deep' ? 'bg-red-500' : 'bg-amber-500'"
+                  />
+                  {{ rule.safetyLevel === "deep" ? "高风险" : "需确认" }}
+                </span>
                 <span class="text-[13px] font-medium text-muted-foreground">
                   {{ formatSize(rule.size) }}
                 </span>
@@ -349,7 +353,7 @@ async function showInFinder(path: string) {
       <div class="flex items-center justify-between border-t border-border bg-card px-8 py-4">
         <div class="flex items-center gap-6 font-mono text-[13px] text-muted-foreground">
           <span>
-            已选择 <span class="font-semibold text-foreground">{{ scan.filteredGroups.reduce((s, g) => s + g.rules.filter(r => r.checked).length, 0) }}</span> 项
+            已选择 <span class="font-semibold text-foreground">{{ scan.selectedCount }}</span> 项
           </span>
           <span>
             共 <span class="font-semibold text-foreground">{{ formatSize(scan.selectedSize) }}</span>

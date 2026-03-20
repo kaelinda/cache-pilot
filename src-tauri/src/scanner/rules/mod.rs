@@ -1,4 +1,7 @@
 pub mod ios;
+pub mod general_basic;
+pub mod general_dev;
+pub mod general_large;
 
 use crate::models::{RuleGroup, ScanRule};
 use std::path::Path;
@@ -26,7 +29,10 @@ pub struct RuleDef {
 pub fn get_scene_rules(scene: &str) -> Box<dyn SceneRules> {
     match scene {
         "ios" => Box::new(ios::IosRules),
-        _ => Box::new(ios::IosRules), // fallback to iOS for now
+        "general_basic" => Box::new(general_basic::GeneralBasicRules),
+        "general_large" => Box::new(general_large::GeneralLargeRules),
+        "general_dev" => Box::new(general_dev::GeneralDevRules),
+        _ => Box::new(ios::IosRules),
     }
 }
 

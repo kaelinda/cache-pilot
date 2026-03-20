@@ -5,7 +5,7 @@ const router = createRouter({
   routes: [
     {
       path: "/",
-      redirect: "/overview",
+      redirect: "/deep/ios",
     },
     {
       path: "/overview",
@@ -13,9 +13,14 @@ const router = createRouter({
       component: () => import("@/views/SystemOverview.vue"),
     },
     {
-      path: "/developer/:scene",
-      name: "developer",
+      path: "/deep/:scene",
+      name: "deep",
       component: () => import("@/views/DeveloperView.vue"),
+    },
+    {
+      path: "/general/:sub",
+      name: "general",
+      component: () => import("@/views/GeneralView.vue"),
     },
     {
       path: "/scheduler",

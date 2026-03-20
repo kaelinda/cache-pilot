@@ -6,11 +6,17 @@ export interface NavItem {
   label: string;
   icon: string;
   route: string;
+  /** 是否为模式父节点（可展开/收起，不跳转） */
+  isMode?: boolean;
+  /** 是否为分区标题 */
+  isSection?: boolean;
   children?: NavItem[];
 }
 
 export const useSidebarStore = defineStore("sidebar", () => {
   const collapsed = ref(false);
+  /** 当前展开的模式 id */
+  const expandedMode = ref<string>("deep");
 
   const navItems = ref<NavItem[]>([
     {
@@ -20,21 +26,42 @@ export const useSidebarStore = defineStore("sidebar", () => {
       route: "/overview",
     },
     {
-      id: "developer",
-      label: "开发者场景",
-      icon: "Code",
-      route: "/developer/ios",
+      id: "mode-section",
+      label: "清理模式",
+      icon: "",
+      route: "",
+      isSection: true,
+    },
+    {
+      id: "deep",
+      label: "深耕模式",
+      icon: "Layers",
+      route: "",
+      isMode: true,
       children: [
-        { id: "ios", label: "iOS 开发", icon: "Apple", route: "/developer/ios" },
-        { id: "android", label: "Android 开发", icon: "Smartphone", route: "/developer/android" },
-        { id: "web", label: "Web 前端", icon: "Globe", route: "/developer/web" },
-        { id: "backend", label: "后端服务", icon: "Server", route: "/developer/backend" },
-        { id: "ai", label: "AI / ML", icon: "Brain", route: "/developer/ai" },
+        { id: "deep-ios", label: "iOS 开发", icon: "Apple", route: "/deep/ios" },
+        { id: "deep-android", label: "Android 开发", icon: "Smartphone", route: "/deep/android" },
+        { id: "deep-web", label: "Web 前端", icon: "Globe", route: "/deep/web" },
+        { id: "deep-backend", label: "后端开发", icon: "Server", route: "/deep/backend" },
+        { id: "deep-ai", label: "AI / ML", icon: "Cpu", route: "/deep/ai" },
+        { id: "deep-agent", label: "Agent 开发", icon: "Bot", route: "/deep/agent" },
+      ],
+    },
+    {
+      id: "general",
+      label: "通用模式",
+      icon: "LayoutGrid",
+      route: "",
+      isMode: true,
+      children: [
+        { id: "gn-basic", label: "基础分类", icon: "Trash2", route: "/general/basic" },
+        { id: "gn-large", label: "大文件", icon: "HardDrive", route: "/general/large-files" },
+        { id: "gn-dev", label: "专业开发", icon: "Code2", route: "/general/dev" },
       ],
     },
     {
       id: "scheduler",
-      label: "自动化",
+      label: "定时守护",
       icon: "Clock",
       route: "/scheduler",
     },
@@ -50,5 +77,9 @@ export const useSidebarStore = defineStore("sidebar", () => {
     collapsed.value = !collapsed.value;
   }
 
-  return { collapsed, navItems, toggleCollapsed };
+  function toggleMode(modeId: string) {
+    expandedMode.value = expandedMode.value === modeId ? "" : modeId;
+  }
+
+  return { collapsed, expandedMode, navItems, toggleCollapsed, toggleMode };
 });

@@ -1,48 +1,61 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import {
   Monitor,
-  Code,
+  Code2,
   Clock,
   Settings,
   Smartphone,
   Globe,
   Server,
-  Brain,
-  ChevronDown,
+  Cpu,
+  Bot,
+  ChevronRight,
   Apple,
+  Layers,
+  LayoutGrid,
+  Trash2,
+  HardDrive,
 } from "lucide-vue-next";
 import type { NavItem } from "@/stores/sidebar";
+import { useSidebarStore } from "@/stores/sidebar";
 import { cn } from "@/lib/utils";
 
 const props = defineProps<{
   item: NavItem;
-  level?: number;
+  isChild?: boolean;
 }>();
 
 const router = useRouter();
 const route = useRoute();
+const sidebar = useSidebarStore();
 
 const iconMap: Record<string, unknown> = {
   Monitor,
-  Code,
+  Code2,
   Clock,
   Settings,
   Apple,
   Smartphone,
   Globe,
   Server,
-  Brain,
+  Cpu,
+  Bot,
+  Layers,
+  LayoutGrid,
+  Trash2,
+  HardDrive,
 };
 
 const icon = computed(() => iconMap[props.item.icon]);
 
-const expanded = ref(true);
-const hasChildren = computed(() => !!props.item.children?.length);
+const isExpanded = computed(() =>
+  props.item.isMode ? sidebar.expandedMode === props.item.id : false
+);
 
 const isActive = computed(() => {
-  if (hasChildren.value) return false;
+  if (props.item.isMode || props.item.isSection) return false;
   return route.path === props.item.route;
 });
 
@@ -51,8 +64,9 @@ const isChildActive = computed(() =>
 );
 
 function handleClick() {
-  if (hasChildren.value) {
-    expanded.value = !expanded.value;
+  if (props.item.isSection) return;
+  if (props.item.isMode) {
+    sidebar.toggleMode(props.item.id);
   } else {
     router.push(props.item.route);
   }
@@ -60,32 +74,43 @@ function handleClick() {
 </script>
 
 <template>
-  <div>
+  <!-- Section title -->
+  <div v-if="item.isSection" class="px-3 pb-1 pt-4">
+    <span class="text-xs font-medium text-muted-foreground">{{ item.label }}</span>
+  </div>
+
+  <!-- Mode or leaf item -->
+  <div v-else>
     <button
       :class="
         cn(
           'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
           'hover:bg-accent hover:text-accent-foreground',
-          (isActive || isChildActive) && 'bg-accent text-sidebar-active',
+          isActive && 'bg-accent text-sidebar-active',
+          isChildActive && !item.isMode && 'bg-accent text-sidebar-active',
+          (item.isMode && isChildActive) && 'text-foreground',
           !isActive && !isChildActive && 'text-sidebar-foreground',
-          level && level > 0 && 'pl-9'
+          item.isMode && 'font-semibold',
+          isChild && 'py-1.5 pl-7 text-[13px]',
         )
       "
       @click="handleClick"
     >
-      <component :is="icon" class="h-4 w-4 shrink-0" />
+      <component v-if="icon" :is="icon" :class="cn('shrink-0', isChild ? 'h-3.5 w-3.5' : 'h-4 w-4')" />
       <span class="flex-1 text-left">{{ item.label }}</span>
-      <ChevronDown
-        v-if="hasChildren"
-        :class="cn('h-4 w-4 transition-transform', expanded && 'rotate-180')"
+      <ChevronRight
+        v-if="item.isMode"
+        :class="cn('h-4 w-4 text-muted-foreground transition-transform duration-200', isExpanded && 'rotate-90')"
       />
     </button>
-    <div v-if="hasChildren && expanded" class="mt-1 space-y-0.5">
+
+    <!-- Children (sub-items) -->
+    <div v-if="item.isMode && isExpanded" class="mt-0.5 space-y-0.5">
       <SidebarItem
         v-for="child in item.children"
         :key="child.id"
         :item="child"
-        :level="(level ?? 0) + 1"
+        :is-child="true"
       />
     </div>
   </div>

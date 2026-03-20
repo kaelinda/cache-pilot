@@ -1,6 +1,6 @@
 [package]
 name = "cache-pilot"
-version = "0.1.0"
+version = "0.1.1"
 description = "CachePilot - 智能磁盘清理工具"
 authors = ["you"]
 edition = "2021"

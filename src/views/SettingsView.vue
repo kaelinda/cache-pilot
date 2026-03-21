@@ -3,9 +3,11 @@ import { ContentHeader } from "@/components/layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { ref } from "vue";
+import { ref, watch, onMounted } from "vue";
 
-const settings = ref({
+const STORAGE_KEY = "cachepilot-settings";
+
+const defaults = {
   autoStart: false,
   minimizeToTray: true,
   checkUpdates: true,
@@ -14,7 +16,22 @@ const settings = ref({
   keepRecentDays: 7,
   scanHidden: false,
   followSymlinks: false,
+};
+
+const settings = ref({ ...defaults });
+
+onMounted(() => {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try {
+      settings.value = { ...defaults, ...JSON.parse(saved) };
+    } catch { /* use defaults */ }
+  }
 });
+
+watch(settings, (val) => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(val));
+}, { deep: true });
 </script>
 
 <template>
@@ -111,7 +128,7 @@ const settings = ref({
         <div class="space-y-2 text-sm">
           <div class="flex justify-between">
             <span class="text-muted-foreground">版本</span>
-            <span>0.1.0</span>
+            <span>0.1.1</span>
           </div>
           <div class="flex justify-between">
             <span class="text-muted-foreground">引擎</span>

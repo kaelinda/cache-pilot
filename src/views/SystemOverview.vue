@@ -91,8 +91,8 @@ const leftRows = computed(() => {
   const s = systemInfo.value;
   return [
     { label: "电脑名称", value: s.hostname || "Mac" },
-    { label: "处理器", value: s.cpu.name || "Unknown" },
-    { label: "图形卡", value: s.cpu.name ? `${s.cpu.name} GPU` : "Unknown" },
+    { label: "处理器", value: s.cpu.name || "未知" },
+    { label: "图形卡", value: "-" },
     { label: "启动磁盘", value: mainDisk.value?.name || "Macintosh HD" },
     { label: "运行时间", value: uptimeFull.value },
   ];
@@ -117,14 +117,14 @@ const rightRows = computed(() => {
   return [
     { label: "操作系统", value: `${s.osName} ${s.osVersion}` },
     { label: "内存", value: `${memTotal.value} GB 统一内存` },
-    { label: "序列号", value: s.kernelVersion || "-" },
+    { label: "CPU 核心", value: `${s.cpu.cores} 核 @ ${(s.cpu.frequency / 1000).toFixed(1)} GHz` },
     {
       label: "存储空间",
       value: mainDisk.value
         ? `${formatSize(mainDisk.value.total)} (已用 ${formatSize(mainDisk.value.used)})`
         : "-",
     },
-    { label: "蓝牙版本", value: "5.3" },
+    { label: "内核版本", value: s.kernelVersion || "-" },
   ];
 });
 
@@ -134,9 +134,7 @@ const networkRows = computed(() => {
   const nets = systemInfo.value.networks;
   if (nets.length === 0) return [];
   return [
-    { label: "WiFi 名称", value: nets[0]?.interface ?? "-", color: "" },
-    { label: "IP 地址", value: "-", color: "" },
-    { label: "DNS", value: "8.8.8.8", color: "" },
+    { label: "网络接口", value: nets[0]?.interface ?? "-", color: "" },
     {
       label: "下载速度",
       value: `${formatSize(nets[0]?.received ?? 0)} ↓`,
@@ -189,19 +187,21 @@ function diskBarColor(percent: number) {
           <p
             class="font-mono text-xs tracking-wide text-muted-foreground"
           >
-            System Overview · 实时系统状态监控
+            实时系统状态监控
           </p>
         </div>
       </div>
       <div class="flex items-center gap-3">
         <button
-          class="flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          class="flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label="概览页设置"
           @click="settingsOpen = true"
         >
           <Settings class="h-4 w-4" />
         </button>
         <button
-          class="flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          class="flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label="刷新系统信息"
           @click="refresh"
         >
           <RefreshCw class="h-4 w-4" />
@@ -213,15 +213,15 @@ function diskBarColor(percent: number) {
     </div>
 
     <!-- 4 Metric Cards -->
-    <div class="flex gap-5 px-9 py-5">
+    <div class="grid grid-cols-2 gap-5 px-9 py-5 xl:grid-cols-4">
       <!-- CPU -->
       <div
         v-if="overviewConfig.metrics.cpu"
-        class="flex-1 rounded-[14px] border border-border bg-card p-5 shadow-sm"
+        class="rounded-[14px] border border-border bg-card p-5 shadow-sm"
       >
         <div class="flex items-center justify-between">
-          <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#27272a]">
-            <Cpu class="h-4 w-4 text-[#a1a1aa]" />
+          <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-500/10">
+            <Cpu class="h-4 w-4 text-sky-400" />
           </div>
           <span class="font-mono text-xs font-medium text-muted-foreground"
             >CPU 使用率</span
@@ -231,12 +231,12 @@ function diskBarColor(percent: number) {
           {{ cpuPercent.toFixed(0) }}%
         </div>
         <p class="mt-1 font-mono text-[11px] text-muted-foreground">
-          {{ systemInfo.cpu.name || "Unknown" }}
+          {{ systemInfo.cpu.name || "未知" }}
         </p>
-        <div class="mt-2 h-1 w-full overflow-hidden rounded-sm bg-[#27272a]">
+        <div class="mt-2 h-1 w-full overflow-hidden rounded-sm bg-muted">
           <div
-            class="h-full rounded-sm bg-foreground transition-all"
-            :style="{ width: `${cpuPercent}%` }"
+            class="h-full w-full origin-left rounded-sm bg-sky-400 transition-transform"
+            :style="{ transform: `scaleX(${cpuPercent / 100})` }"
           />
         </div>
       </div>
@@ -244,11 +244,11 @@ function diskBarColor(percent: number) {
       <!-- Memory -->
       <div
         v-if="overviewConfig.metrics.memory"
-        class="flex-1 rounded-[14px] border border-border bg-card p-5 shadow-sm"
+        class="rounded-[14px] border border-border bg-card p-5 shadow-sm"
       >
         <div class="flex items-center justify-between">
-          <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#27272a]">
-            <MemoryStick class="h-4 w-4 text-[#a1a1aa]" />
+          <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-500/10">
+            <MemoryStick class="h-4 w-4 text-violet-400" />
           </div>
           <span class="font-mono text-xs font-medium text-muted-foreground"
             >内存使用</span
@@ -260,10 +260,10 @@ function diskBarColor(percent: number) {
         <p class="mt-1 font-mono text-[11px] text-muted-foreground">
           / {{ memTotal }} GB
         </p>
-        <div class="mt-2 h-1 w-full overflow-hidden rounded-sm bg-[#27272a]">
+        <div class="mt-2 h-1 w-full overflow-hidden rounded-sm bg-muted">
           <div
-            class="h-full rounded-sm bg-foreground transition-all"
-            :style="{ width: `${memPercent}%` }"
+            class="h-full w-full origin-left rounded-sm bg-violet-400 transition-transform"
+            :style="{ transform: `scaleX(${memPercent / 100})` }"
           />
         </div>
       </div>
@@ -271,11 +271,11 @@ function diskBarColor(percent: number) {
       <!-- Disk -->
       <div
         v-if="overviewConfig.metrics.disk"
-        class="flex-1 rounded-[14px] border border-border bg-card p-5 shadow-sm"
+        class="rounded-[14px] border border-border bg-card p-5 shadow-sm"
       >
         <div class="flex items-center justify-between">
-          <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#27272a]">
-            <HardDrive class="h-4 w-4 text-[#a1a1aa]" />
+          <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/10">
+            <HardDrive class="h-4 w-4 text-emerald-400" />
           </div>
           <span class="font-mono text-xs font-medium text-muted-foreground"
             >磁盘使用</span
@@ -287,10 +287,10 @@ function diskBarColor(percent: number) {
         <p class="mt-1 font-mono text-[11px] text-muted-foreground">
           / {{ diskTotalStr }}
         </p>
-        <div class="mt-2 h-1 w-full overflow-hidden rounded-sm bg-[#27272a]">
+        <div class="mt-2 h-1 w-full overflow-hidden rounded-sm bg-muted">
           <div
-            class="h-full rounded-sm bg-foreground transition-all"
-            :style="{ width: `${diskPercent}%` }"
+            class="h-full w-full origin-left rounded-sm bg-emerald-400 transition-transform"
+            :style="{ transform: `scaleX(${diskPercent / 100})` }"
           />
         </div>
       </div>
@@ -298,11 +298,11 @@ function diskBarColor(percent: number) {
       <!-- Uptime -->
       <div
         v-if="overviewConfig.metrics.uptime"
-        class="flex-1 rounded-[14px] border border-border bg-card p-5 shadow-sm"
+        class="rounded-[14px] border border-border bg-card p-5 shadow-sm"
       >
         <div class="flex items-center justify-between">
-          <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#27272a]">
-            <Clock class="h-4 w-4 text-[#a1a1aa]" />
+          <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10">
+            <Clock class="h-4 w-4 text-amber-400" />
           </div>
           <span class="font-mono text-xs font-medium text-muted-foreground"
             >运行时间</span
@@ -335,7 +335,7 @@ function diskBarColor(percent: number) {
         <div class="flex p-5">
           <!-- Left Column -->
           <div
-            class="flex-1 space-y-0 border-r border-white/10 pr-5"
+            class="flex-1 space-y-0 border-r border-border pr-5"
           >
             <div
               v-for="(row, i) in leftRows"
@@ -375,11 +375,11 @@ function diskBarColor(percent: number) {
       </div>
 
       <!-- Two Column: Storage + Network -->
-      <div class="flex gap-5">
+      <div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <!-- Storage Card -->
         <div
           v-if="overviewConfig.panels.storage"
-          class="flex-1 overflow-hidden rounded-[14px] border border-border bg-card shadow-sm"
+          class="overflow-hidden rounded-[14px] border border-border bg-card shadow-sm"
         >
           <div
             class="flex items-center gap-2.5 border-b border-border px-5 py-4"
@@ -409,9 +409,9 @@ function diskBarColor(percent: number) {
                   class="h-2 w-full overflow-hidden rounded-full bg-secondary"
                 >
                   <div
-                    class="h-full rounded-full transition-all"
+                    class="h-full w-full origin-left rounded-full transition-transform"
                     :class="diskBarColor(disk.usagePercent)"
-                    :style="{ width: `${disk.usagePercent}%` }"
+                    :style="{ transform: `scaleX(${disk.usagePercent / 100})` }"
                   />
                 </div>
                 <div
@@ -430,7 +430,7 @@ function diskBarColor(percent: number) {
         <!-- Network Card -->
         <div
           v-if="overviewConfig.panels.network"
-          class="flex-1 overflow-hidden rounded-[14px] border border-border bg-card shadow-sm"
+          class="overflow-hidden rounded-[14px] border border-border bg-card shadow-sm"
         >
           <div
             class="flex items-center gap-2.5 border-b border-border px-5 py-4"

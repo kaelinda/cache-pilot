@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
-import { invoke } from "@tauri-apps/api/core";
 import { useScanStore } from "@/stores/scan";
 import { useCleanStore } from "@/stores/clean";
-import { useFormatSize } from "@/composables";
+import { useFormatSize, useFileActions } from "@/composables";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -37,6 +36,7 @@ const route = useRoute();
 const scan = useScanStore();
 const clean = useCleanStore();
 const { formatSize } = useFormatSize();
+const { showInFinder, handleClean } = useFileActions();
 
 const sub = computed(() => (route.params.sub as string) || "basic");
 
@@ -50,15 +50,15 @@ const scene = computed(() => sceneMap[sub.value] ?? "general_basic");
 const subLabels: Record<string, { title: string; desc: string }> = {
   basic: {
     title: "基础分类",
-    desc: "Basic Category · 废纸篓、Chrome、邮件等日常缓存",
+    desc: "废纸篓、浏览器、邮件等日常缓存",
   },
   "large-files": {
     title: "大文件",
-    desc: "Large Files · 扫描磁盘中超过 100MB 的大文件",
+    desc: "扫描磁盘中超过 100 MB 的大文件",
   },
   dev: {
     title: "专业开发",
-    desc: "Pro Dev · 聚合所有开发工具链缓存",
+    desc: "聚合所有开发工具链缓存",
   },
 };
 const currentSub = computed(() => subLabels[sub.value] ?? subLabels.basic);
@@ -126,16 +126,6 @@ const tabs: { id: CleanMode; label: string }[] = [
   { id: "deep", label: "深度清理" },
 ];
 
-// ── 清理 ──
-function handleClean() {
-  const selectedRules = scan.filteredGroups
-    .flatMap((g) => g.rules.filter((r) => r.checked).map((r) => ({ name: r.name, path: r.path, size: r.size })));
-  if (selectedRules.length === 0) return;
-  const selectedPaths = selectedRules.map((r) => r.path);
-  scan.phase = "cleaning";
-  clean.startClean(selectedPaths, true, selectedRules);
-}
-
 // ── 分组大小 ──
 function groupSize(group: RuleGroup) {
   return group.rules.reduce((s, r) => s + r.size, 0);
@@ -144,14 +134,6 @@ function groupSize(group: RuleGroup) {
 // ── 是否深度模式 ──
 const isDeepMode = computed(() => scan.activeMode === "deep");
 
-// ── Show in Finder ──
-async function showInFinder(path: string) {
-  try {
-    await invoke("show_in_finder", { path });
-  } catch (e) {
-    console.error("Show in Finder failed:", e);
-  }
-}
 </script>
 
 <template>
@@ -220,7 +202,7 @@ async function showInFinder(path: string) {
       <div class="flex items-center justify-between border-t border-border bg-card px-8 py-4">
         <div class="flex items-center gap-6 font-mono text-[13px]">
           <span class="flex items-center gap-1.5 text-amber-500">
-            <Loader class="h-4 w-4" />
+            <Loader class="h-4 w-4 animate-spin" />
             正在清理 {{ clean.progress?.cleanedFiles ?? 0 }} / {{ clean.progress?.totalFiles ?? 0 }} 项
           </span>
           <span class="flex items-center gap-1.5 text-muted-foreground">
@@ -266,7 +248,7 @@ async function showInFinder(path: string) {
           </Button>
           <Button variant="ghost" size="sm" class="gap-1.5 text-emerald-500" @click="scan.startScan(scene)">
             <RotateCw class="h-3.5 w-3.5" />
-            <span class="font-mono text-[13px]">$ 扫描</span>
+            <span class="font-mono text-[13px]">重新扫描</span>
           </Button>
           <Button variant="ghost" size="icon" class="h-9 w-9 text-muted-foreground">
             <Settings class="h-4 w-4" />
@@ -276,22 +258,22 @@ async function showInFinder(path: string) {
 
       <!-- Compact Stats Bar -->
       <div class="px-7 pt-3.5">
-        <div class="flex gap-4 rounded-[10px] border border-border bg-card px-7 py-3.5">
-          <div class="flex-1">
+        <div class="grid grid-cols-2 gap-4 rounded-[10px] border border-border bg-card px-7 py-3.5 xl:grid-cols-4">
+          <div>
             <p class="text-[11px] font-medium text-muted-foreground">已扫描项目</p>
             <p class="font-mono text-[22px] font-bold text-foreground">{{ totalRules }}</p>
           </div>
-          <div class="flex-1">
+          <div>
             <p class="text-[11px] font-medium" :class="isDeepMode ? 'text-red-500' : 'text-emerald-500'">可清理空间</p>
             <p class="font-mono text-[22px] font-bold" :class="isDeepMode ? 'text-red-500' : 'text-emerald-500'">
               {{ formatSize(scan.filteredTotalSize) }}
             </p>
           </div>
-          <div class="flex-1">
+          <div>
             <p class="text-[11px] font-medium text-muted-foreground">安全项目</p>
             <p class="font-mono text-[22px] font-bold text-foreground">{{ safeRulesCount }}</p>
           </div>
-          <div class="flex-1">
+          <div>
             <p class="text-[11px] font-medium" :class="isDeepMode ? 'text-red-500' : 'text-amber-500'">需确认项目</p>
             <p class="font-mono text-[22px] font-bold text-foreground">{{ needsReviewCount }}</p>
           </div>
@@ -304,12 +286,13 @@ async function showInFinder(path: string) {
           <button
             v-for="tab in tabs"
             :key="tab.id"
-            class="rounded-md px-4 py-1.5 font-mono text-[13px] transition-colors"
+            class="rounded-md px-4 py-1.5 font-mono text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             :class="
               scan.activeMode === tab.id
                 ? 'bg-background text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground'
             "
+            :aria-pressed="scan.activeMode === tab.id"
             @click="scan.setMode(tab.id)"
           >
             {{ tab.label }}
@@ -336,8 +319,9 @@ async function showInFinder(path: string) {
         >
           <!-- Group Header -->
           <button
-            class="flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-muted/30"
+            class="flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             :class="{ 'border-b border-border': isExpanded(group.id) && group.rules.length > 0 }"
+            :aria-expanded="isExpanded(group.id)"
             @click="toggleCollapse(group.id)"
           >
             <div class="flex items-center gap-2.5">
@@ -412,7 +396,7 @@ async function showInFinder(path: string) {
             共 <span class="font-semibold text-foreground">{{ formatSize(scan.selectedSize) }}</span>
           </span>
           <span class="text-emerald-500">
-            <span class="mr-1">*</span>{{ scan.filteredGroups.length }} 个分组
+            {{ scan.filteredGroups.length }} 个分组
           </span>
         </div>
         <div class="flex items-center gap-3">

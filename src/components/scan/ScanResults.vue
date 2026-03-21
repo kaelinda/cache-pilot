@@ -1,43 +1,24 @@
 <script setup lang="ts">
 import { useScanStore } from "@/stores/scan";
-import { useCleanStore } from "@/stores/clean";
-import { useFormatSize } from "@/composables";
+import { useFormatSize, useFileActions } from "@/composables";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { invoke } from "@tauri-apps/api/core";
 import { Trash2, RotateCcw, Shield, Scale, Zap, FolderOpen } from "lucide-vue-next";
 import type { CleanMode } from "@/types";
 
 defineProps<{ scene: string }>();
 const scan = useScanStore();
-const clean = useCleanStore();
 const { formatSize } = useFormatSize();
+const { showInFinder, handleClean } = useFileActions();
 
 const modeLabels: Record<CleanMode, { label: string; icon: typeof Shield }> = {
   safe: { label: "安全", icon: Shield },
   balanced: { label: "平衡", icon: Scale },
   deep: { label: "深度", icon: Zap },
 };
-
-
-async function showInFinder(path: string) {
-  try {
-    await invoke("show_in_finder", { path });
-  } catch (e) {
-    console.error("Show in Finder failed:", e);
-  }
-}
-
-function handleClean() {
-  const selectedPaths = scan.filteredGroups
-    .flatMap((g) => g.rules.filter((r) => r.checked).map((r) => r.path));
-  if (selectedPaths.length === 0) return;
-  scan.phase = "cleaning";
-  clean.startClean(selectedPaths, true);
-}
 </script>
 
 <template>
@@ -58,10 +39,11 @@ function handleClean() {
           <button
             v-for="(meta, mode) in modeLabels"
             :key="mode"
-            class="px-3 py-1.5 text-xs transition-colors first:rounded-l-md last:rounded-r-md"
+            class="px-3 py-1.5 text-xs transition-colors first:rounded-l-md last:rounded-r-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             :class="scan.activeMode === mode
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:text-foreground'"
+            :aria-pressed="scan.activeMode === mode"
             @click="scan.setMode(mode)"
           >
             {{ meta.label }}
@@ -79,7 +61,7 @@ function handleClean() {
     </div>
 
     <!-- Rule Groups -->
-    <ScrollArea class="h-[calc(100vh-280px)]">
+    <ScrollArea class="max-h-[clamp(300px,calc(100vh-320px),800px)]">
       <div class="space-y-3 pr-4">
         <Card v-for="group in scan.filteredGroups" :key="group.id">
           <CardHeader class="pb-3">

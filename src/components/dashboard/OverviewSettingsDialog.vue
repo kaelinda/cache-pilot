@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { ref, watch, onMounted, onUnmounted } from "vue";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -83,16 +83,40 @@ function selectInterval(val: number) {
   config.value.refresh.interval = val;
   showIntervalDropdown.value = false;
 }
+
+// 点击外部关闭下拉菜单
+function handleClickOutside(e: MouseEvent) {
+  const target = e.target as HTMLElement;
+  if (showIntervalDropdown.value && !target.closest("[data-interval-dropdown]")) {
+    showIntervalDropdown.value = false;
+  }
+}
+
+function handleKeydown(e: KeyboardEvent) {
+  if (showIntervalDropdown.value && e.key === "Escape") {
+    e.stopPropagation();
+    showIntervalDropdown.value = false;
+  }
+}
+
+onMounted(() => {
+  document.addEventListener("click", handleClickOutside);
+  document.addEventListener("keydown", handleKeydown);
+});
+onUnmounted(() => {
+  document.removeEventListener("click", handleClickOutside);
+  document.removeEventListener("keydown", handleKeydown);
+});
 </script>
 
 <template>
   <Dialog :open="open" @update:open="emit('update:open', $event)">
     <DialogContent
-      class="max-w-[480px] gap-0 overflow-hidden rounded-2xl border-white/[0.08] bg-card p-0 shadow-[0_12px_40px_rgba(0,0,0,0.33)]"
+      class="max-w-[480px] gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0 shadow-lg"
     >
       <!-- Header -->
       <div
-        class="flex items-center justify-between border-b border-white/[0.05] px-6 py-[22px]"
+        class="flex items-center justify-between border-b border-border px-6 py-[22px]"
       >
         <div class="flex items-center gap-2.5">
           <Settings class="h-5 w-5 text-muted-foreground" />
@@ -204,9 +228,11 @@ function selectInterval(val: number) {
             <Timer class="h-4 w-4 text-muted-foreground" />
             <span class="text-sm font-medium text-foreground">刷新间隔</span>
           </div>
-          <div class="relative">
+          <div class="relative" data-interval-dropdown>
             <button
-              class="flex items-center gap-1 rounded-md bg-secondary px-3 py-1 text-[13px] font-medium text-secondary-foreground"
+              class="flex items-center gap-1 rounded-md bg-secondary px-3 py-1 text-[13px] font-medium text-secondary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-haspopup="listbox"
+              :aria-expanded="showIntervalDropdown"
               @click="showIntervalDropdown = !showIntervalDropdown"
             >
               {{ config.refresh.interval }} 秒
@@ -214,12 +240,17 @@ function selectInterval(val: number) {
             </button>
             <div
               v-if="showIntervalDropdown"
+              role="listbox"
+              :aria-activedescendant="`interval-${config.refresh.interval}`"
               class="absolute right-0 top-full z-10 mt-1 rounded-md border border-border bg-popover py-1 shadow-lg"
             >
               <button
                 v-for="iv in intervals"
+                :id="`interval-${iv}`"
                 :key="iv"
-                class="block w-full px-4 py-1.5 text-left text-[13px] hover:bg-accent"
+                role="option"
+                :aria-selected="iv === config.refresh.interval"
+                class="block w-full px-4 py-1.5 text-left text-[13px] hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
                 :class="
                   iv === config.refresh.interval
                     ? 'text-foreground'
@@ -236,7 +267,7 @@ function selectInterval(val: number) {
 
       <!-- Footer -->
       <div
-        class="flex items-center justify-end gap-3 border-t border-white/[0.05] px-6 py-[18px]"
+        class="flex items-center justify-end gap-3 border-t border-border px-6 py-[18px]"
       >
         <Button variant="outline" size="sm" @click="resetDefaults">
           恢复默认

@@ -46,13 +46,13 @@ watch(() => clean.result, (val) => {
     <ContentHeader :title="currentScene.title" :description="currentScene.description" />
 
     <!-- 已支持的场景：iOS -->
-    <template v-if="isSupported">
-      <ScanTrigger v-if="scan.phase === 'idle'" :scene="scene" />
-      <ScanProgress v-else-if="scan.phase === 'scanning'" />
-      <ScanResults v-else-if="scan.phase === 'scan_complete'" :scene="scene" />
-      <CleanProgress v-else-if="scan.phase === 'cleaning'" />
-      <CleanSummary v-else-if="scan.phase === 'clean_complete'" :scene="scene" />
-    </template>
+    <Transition v-if="isSupported" name="phase" mode="out-in">
+      <ScanTrigger v-if="scan.phase === 'idle'" key="idle" :scene="scene" />
+      <ScanProgress v-else-if="scan.phase === 'scanning'" key="scanning" />
+      <ScanResults v-else-if="scan.phase === 'scan_complete'" key="scan_complete" :scene="scene" />
+      <CleanProgress v-else-if="scan.phase === 'cleaning'" key="cleaning" />
+      <CleanSummary v-else-if="scan.phase === 'clean_complete'" key="clean_complete" :scene="scene" />
+    </Transition>
 
     <!-- 未支持的场景：敬请期待 -->
     <div v-else class="flex flex-col items-center justify-center gap-6 py-24">

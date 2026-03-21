@@ -22,7 +22,7 @@ function handleScan() {
 <template>
   <div class="space-y-6">
     <!-- Mode Selector -->
-    <div class="grid grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
       <Card
         v-for="mode in modes"
         :key="mode.id"

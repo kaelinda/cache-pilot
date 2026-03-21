@@ -8,7 +8,7 @@ import { Clock, Play, CheckCircle, AlertCircle } from "lucide-vue-next";
   <div class="h-full overflow-y-auto p-6">
   <ContentHeader title="自动化" description="配置定时清理任务，让 CachePilot 自动守护磁盘空间" />
 
-  <div class="grid grid-cols-4 gap-4 mb-6">
+  <div class="grid grid-cols-2 gap-4 mb-6 xl:grid-cols-4">
     <Card>
       <CardContent class="flex items-center gap-3 pt-6">
         <Clock class="h-8 w-8 text-muted-foreground" />

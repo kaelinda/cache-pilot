@@ -86,14 +86,17 @@ function handleClick() {
         cn(
           'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
           'hover:bg-accent hover:text-accent-foreground',
-          isActive && 'bg-accent text-sidebar-active',
-          isChildActive && !item.isMode && 'bg-accent text-sidebar-active',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+          isActive && 'bg-accent text-sidebar-active border-l-2 border-sidebar-accent',
+          isChildActive && !item.isMode && 'bg-accent text-sidebar-active border-l-2 border-sidebar-accent',
           (item.isMode && isChildActive) && 'text-foreground',
           !isActive && !isChildActive && 'text-sidebar-foreground',
           item.isMode && 'font-semibold',
           isChild && 'py-1.5 pl-7 text-[13px]',
         )
       "
+      :aria-expanded="item.isMode ? isExpanded : undefined"
+      :aria-current="isActive ? 'page' : undefined"
       @click="handleClick"
     >
       <component v-if="icon" :is="icon" :class="cn('shrink-0', isChild ? 'h-3.5 w-3.5' : 'h-4 w-4')" />
@@ -105,13 +108,17 @@ function handleClick() {
     </button>
 
     <!-- Children (sub-items) -->
-    <div v-if="item.isMode && isExpanded" class="mt-0.5 space-y-0.5">
-      <SidebarItem
-        v-for="child in item.children"
-        :key="child.id"
-        :item="child"
-        :is-child="true"
-      />
-    </div>
+    <Transition name="sidebar-expand">
+      <div v-if="item.isMode && isExpanded">
+        <div class="mt-0.5 space-y-0.5">
+          <SidebarItem
+            v-for="child in item.children"
+            :key="child.id"
+            :item="child"
+            :is-child="true"
+          />
+        </div>
+      </div>
+    </Transition>
   </div>
 </template>

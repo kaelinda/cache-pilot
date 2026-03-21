@@ -51,17 +51,17 @@ function ruleStatus(idx: number): "done" | "active" | "pending" {
     <!-- Progress Card -->
     <div class="rounded-lg border border-border bg-card p-7 shadow-md">
       <div class="flex items-center justify-between">
-        <span class="font-[IBM_Plex_Mono] text-lg font-semibold text-foreground">正在清理文件...</span>
-        <span class="font-[JetBrains_Mono] text-2xl font-bold text-emerald-500">{{ progressPercent }}%</span>
+        <span class="font-sans text-lg font-semibold text-foreground">正在清理文件...</span>
+        <span class="font-mono text-2xl font-bold text-emerald-500">{{ progressPercent }}%</span>
       </div>
       <!-- Progress Bar -->
       <div class="mt-5 h-2.5 overflow-hidden rounded-full bg-secondary">
         <div
-          class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 transition-all duration-300"
-          :style="{ width: `${progressPercent}%` }"
+          class="h-full w-full origin-left rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 transition-transform duration-300"
+          :style="{ transform: `scaleX(${progressPercent / 100})` }"
         />
       </div>
-      <div class="mt-5 flex items-center justify-between font-[JetBrains_Mono] text-[13px] text-muted-foreground">
+      <div class="mt-5 flex items-center justify-between font-mono text-[13px] text-muted-foreground">
         <span class="truncate pr-4">
           {{ clean.progress ? `正在删除: ${fileName(clean.progress.currentFile)}` : '准备中...' }}
         </span>
@@ -70,33 +70,33 @@ function ruleStatus(idx: number): "done" | "active" | "pending" {
     </div>
 
     <!-- Stats Row -->
-    <div class="grid grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
       <!-- stat1: 已清理项目 -->
       <div class="rounded-lg border border-border bg-card p-5 shadow-md">
-        <p class="font-[IBM_Plex_Mono] text-xs text-muted-foreground">已清理项目</p>
-        <p class="mt-2 font-[JetBrains_Mono] text-[22px] font-bold text-foreground">
+        <p class="font-sans text-xs text-muted-foreground">已清理项目</p>
+        <p class="mt-2 font-mono text-[22px] font-bold text-foreground">
           {{ clean.progress?.cleanedFiles ?? 0 }} / {{ clean.progress?.totalFiles ?? 0 }}
         </p>
-        <span class="mt-2 inline-block rounded bg-emerald-500/15 px-1.5 py-0.5 font-[JetBrains_Mono] text-[11px] text-emerald-500">
-          processing...
+        <span class="mt-2 inline-block rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[11px] text-emerald-500">
+          处理中...
         </span>
       </div>
       <!-- stat2: 已释放空间 -->
       <div class="rounded-lg border border-emerald-500 bg-card p-5 shadow-md">
-        <p class="font-[IBM_Plex_Mono] text-xs text-emerald-500">已释放空间</p>
-        <p class="mt-2 font-[JetBrains_Mono] text-[22px] font-bold text-emerald-500">
+        <p class="font-sans text-xs text-emerald-500">已释放空间</p>
+        <p class="mt-2 font-mono text-[22px] font-bold text-emerald-500">
           {{ formatSize(clean.progress?.cleanedSize ?? 0) }}
         </p>
-        <span class="mt-2 inline-block rounded bg-emerald-500/15 px-1.5 py-0.5 font-[JetBrains_Mono] text-[11px] text-emerald-500">
+        <span class="mt-2 inline-block rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[11px] text-emerald-500">
           / {{ formatSize(clean.progress?.totalSize ?? 0) }} 目标
         </span>
       </div>
       <!-- stat3: 跳过项目 -->
       <div class="rounded-lg border border-border bg-card p-5 shadow-md">
-        <p class="font-[IBM_Plex_Mono] text-xs text-muted-foreground">跳过项目</p>
-        <p class="mt-2 font-[JetBrains_Mono] text-[22px] font-bold text-foreground">0</p>
-        <span class="mt-2 inline-block rounded bg-zinc-800 px-1.5 py-0.5 font-[JetBrains_Mono] text-[11px] text-muted-foreground">
-          no errors
+        <p class="font-sans text-xs text-muted-foreground">跳过项目</p>
+        <p class="mt-2 font-mono text-[22px] font-bold text-foreground">0</p>
+        <span class="mt-2 inline-block rounded bg-secondary px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+          无错误
         </span>
       </div>
     </div>
@@ -107,9 +107,9 @@ function ruleStatus(idx: number): "done" | "active" | "pending" {
       <div class="flex items-center justify-between border-b border-border px-4 py-3">
         <div class="flex items-center gap-2">
           <Terminal class="h-4 w-4 text-muted-foreground" />
-          <span class="font-[IBM_Plex_Mono] text-sm font-semibold text-foreground">清理日志</span>
+          <span class="font-sans text-sm font-semibold text-foreground">清理日志</span>
         </div>
-        <span class="font-[JetBrains_Mono] text-xs text-muted-foreground">
+        <span class="font-mono text-xs text-muted-foreground">
           {{ clean.selectedRules.length }} 条记录
         </span>
       </div>
@@ -136,14 +136,14 @@ function ruleStatus(idx: number): "done" | "active" | "pending" {
           </template>
           <!-- Name -->
           <span
-            class="flex-1 truncate font-[JetBrains_Mono] text-[13px]"
+            class="flex-1 truncate font-mono text-[13px]"
             :class="ruleStatus(idx) === 'active' ? 'font-medium text-amber-500' : 'text-foreground'"
           >
             {{ ruleStatus(idx) === 'active' ? `正在清理: ${rule.name}...` : rule.name }}
           </span>
           <!-- Size -->
           <span
-            class="shrink-0 font-[JetBrains_Mono] text-xs"
+            class="shrink-0 font-mono text-xs"
             :class="ruleStatus(idx) === 'active' ? 'text-amber-500/50' : 'text-muted-foreground'"
           >
             {{ ruleStatus(idx) === 'done' ? '—' : '~' }} {{ formatSize(rule.size) }}

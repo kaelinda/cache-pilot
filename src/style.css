@@ -3,28 +3,29 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --color-background: hsl(240 10% 3.9%);
-  --color-foreground: hsl(0 0% 98%);
-  --color-card: hsl(240 10% 3.9%);
-  --color-card-foreground: hsl(0 0% 98%);
-  --color-popover: hsl(240 10% 3.9%);
-  --color-popover-foreground: hsl(0 0% 98%);
-  --color-primary: hsl(0 0% 98%);
-  --color-primary-foreground: hsl(240 5.9% 10%);
-  --color-secondary: hsl(240 3.7% 15.9%);
-  --color-secondary-foreground: hsl(0 0% 98%);
-  --color-muted: hsl(240 3.7% 15.9%);
-  --color-muted-foreground: hsl(240 5% 64.9%);
-  --color-accent: hsl(240 3.7% 15.9%);
-  --color-accent-foreground: hsl(0 0% 98%);
+  --color-background: hsl(230 12% 4%);
+  --color-foreground: hsl(220 10% 97.5%);
+  --color-card: hsl(230 10% 5.5%);
+  --color-card-foreground: hsl(220 10% 97.5%);
+  --color-popover: hsl(230 10% 5.5%);
+  --color-popover-foreground: hsl(220 10% 97.5%);
+  --color-primary: hsl(220 10% 97.5%);
+  --color-primary-foreground: hsl(230 8% 10%);
+  --color-secondary: hsl(230 5.5% 16%);
+  --color-secondary-foreground: hsl(220 10% 97.5%);
+  --color-muted: hsl(230 5.5% 16%);
+  --color-muted-foreground: hsl(225 6% 63%);
+  --color-accent: hsl(230 5.5% 17.5%);
+  --color-accent-foreground: hsl(220 10% 97.5%);
   --color-destructive: hsl(0 62.8% 30.6%);
-  --color-destructive-foreground: hsl(0 0% 98%);
-  --color-border: hsl(240 3.7% 15.9%);
-  --color-input: hsl(240 3.7% 15.9%);
-  --color-ring: hsl(240 4.9% 83.9%);
-  --color-sidebar: hsl(240 10% 5.5%);
-  --color-sidebar-foreground: hsl(240 5% 64.9%);
-  --color-sidebar-active: hsl(0 0% 98%);
+  --color-destructive-foreground: hsl(220 10% 97.5%);
+  --color-border: hsl(230 5.5% 16%);
+  --color-input: hsl(230 5.5% 16%);
+  --color-ring: hsl(215 20% 65%);
+  --color-sidebar: hsl(230 12% 5%);
+  --color-sidebar-foreground: hsl(225 6% 63%);
+  --color-sidebar-active: hsl(220 10% 97.5%);
+  --color-sidebar-accent: hsl(160 84% 39%);
 
   --radius-sm: 0.25rem;
   --radius-md: calc(var(--radius) - 2px);
@@ -64,10 +65,72 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: hsl(240 3.7% 25%);
+  background-color: hsl(230 5.5% 25%);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: hsl(240 3.7% 35%);
+  background-color: hsl(230 5.5% 35%);
+}
+
+/* Route transition */
+.page-enter-active {
+  transition: opacity 150ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+.page-leave-active {
+  transition: opacity 100ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+.page-enter-from,
+.page-leave-to {
+  opacity: 0;
+}
+
+/* Phase transition (scan flow) */
+.phase-enter-active {
+  transition: opacity 200ms cubic-bezier(0.25, 1, 0.5, 1),
+              transform 200ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+.phase-leave-active {
+  transition: opacity 120ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+.phase-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.phase-leave-to {
+  opacity: 0;
+}
+
+/* Sidebar expand/collapse */
+.sidebar-expand-enter-active,
+.sidebar-expand-leave-active {
+  display: grid;
+  transition: grid-template-rows 200ms cubic-bezier(0.25, 1, 0.5, 1),
+              opacity 200ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+.sidebar-expand-enter-active > *,
+.sidebar-expand-leave-active > * {
+  overflow: hidden;
+}
+.sidebar-expand-enter-from,
+.sidebar-expand-leave-to {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.sidebar-expand-enter-to,
+.sidebar-expand-leave-from {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

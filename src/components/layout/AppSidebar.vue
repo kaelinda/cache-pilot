@@ -24,7 +24,7 @@ const sidebar = useSidebarStore();
     </div>
 
     <!-- Navigation -->
-    <nav class="flex-1 space-y-1 px-3 py-2">
+    <nav aria-label="主导航" class="flex-1 space-y-1 px-3 py-2">
       <SidebarItem
         v-for="item in sidebar.navItems"
         :key="item.id"
@@ -34,7 +34,7 @@ const sidebar = useSidebarStore();
 
     <!-- Footer -->
     <div class="border-t border-border px-5 py-3">
-      <p class="text-xs text-muted-foreground">v0.1.0</p>
+      <p class="text-xs text-muted-foreground">v0.1.1</p>
     </div>
   </aside>
 </template>

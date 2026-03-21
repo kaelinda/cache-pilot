@@ -212,8 +212,11 @@ function diskBarColor(percent: number) {
       </div>
     </div>
 
+    <!-- Scrollable Content -->
+    <div class="flex-1 space-y-6 overflow-y-auto px-9 pb-7">
+
     <!-- 4 Metric Cards -->
-    <div class="grid grid-cols-2 gap-5 px-9 py-5 xl:grid-cols-4">
+    <div class="grid grid-cols-2 gap-5 pt-5 xl:grid-cols-4">
       <!-- CPU -->
       <div
         v-if="overviewConfig.metrics.cpu"
@@ -318,7 +321,6 @@ function diskBarColor(percent: number) {
     </div>
 
     <!-- Bottom Section: System Info + (Storage & Network) -->
-    <div class="flex-1 space-y-6 overflow-y-auto px-9 pb-7">
       <!-- System Info Card -->
       <div
         v-if="overviewConfig.panels.systemInfo"

@@ -34,7 +34,7 @@ const sidebar = useSidebarStore();
 
     <!-- Footer -->
     <div class="border-t border-border px-5 py-3">
-      <p class="text-xs text-muted-foreground">v0.1.1</p>
+      <p class="text-xs text-muted-foreground">v0.1.2</p>
     </div>
   </aside>
 </template>

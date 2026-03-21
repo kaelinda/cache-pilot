@@ -128,7 +128,7 @@ watch(settings, (val) => {
         <div class="space-y-2 text-sm">
           <div class="flex justify-between">
             <span class="text-muted-foreground">版本</span>
-            <span>0.1.1</span>
+            <span>0.1.2</span>
           </div>
           <div class="flex justify-between">
             <span class="text-muted-foreground">引擎</span>

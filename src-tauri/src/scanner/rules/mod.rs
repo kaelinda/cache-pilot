@@ -70,15 +70,36 @@ pub fn expand_path(path_template: &str) -> String {
     path_template.replace("~", &home)
 }
 
+/// 快速统计子目录数量（不计算大小）
+pub fn count_subdirs(parent: &Path) -> u64 {
+    if !parent.exists() || !parent.is_dir() {
+        return 0;
+    }
+
+    std::fs::read_dir(parent)
+        .map(|entries| {
+            entries
+                .filter_map(|e| e.ok())
+                .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false))
+                .count() as u64
+        })
+        .unwrap_or(0)
+}
+
 pub fn scan_rule_def(rule_def: &RuleDef) -> Option<ScanRule> {
     let mut total_size: u64 = 0;
     let mut total_files: u64 = 0;
     let mut first_path = String::new();
+    let mut total_subdir_count: u64 = 0;
 
     for path_template in &rule_def.paths {
         let path_str = expand_path(path_template);
         let path = Path::new(&path_str);
         if path.exists() {
+            // 收集子目录数量（不计算大小）
+            let subdir_count = count_subdirs(path);
+            total_subdir_count += subdir_count;
+
             let (size, count) = dir_size(path);
             total_size += size;
             total_files += count;
@@ -101,6 +122,7 @@ pub fn scan_rule_def(rule_def: &RuleDef) -> Option<ScanRule> {
         file_count: total_files,
         safety_level: rule_def.safety_level.clone(),
         checked: rule_def.safety_level == "safe",
+        subdir_count: total_subdir_count,
     })
 }
 

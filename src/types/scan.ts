@@ -2,6 +2,14 @@ export type CleanMode = "safe" | "balanced" | "deep";
 
 export type ScanPhase = "idle" | "scanning" | "scan_complete" | "cleaning" | "clean_complete";
 
+export interface SubDir {
+  name: string;
+  path: string;
+  size: number;
+  fileCount: number;
+  modifiedAt: number;
+}
+
 export interface ScanRule {
   id: string;
   name: string;
@@ -11,6 +19,7 @@ export interface ScanRule {
   fileCount: number;
   safetyLevel: CleanMode;
   checked: boolean;
+  subdirCount: number;
 }
 
 export interface RuleGroup {

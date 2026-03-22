@@ -95,6 +95,26 @@ fn spawn_status_updater(app: AppHandle, tray_menu: TrayMenu<tauri::Wry>) {
         };
         let _ = tray_menu.update_status(&info);
         let _ = tray_menu.update_progress(&progress);
+        
+        // 更新托盘 tooltip 显示当前状态
+        if let Some(tray) = app.tray_by_id(TRAY_ID) {
+            let tooltip = match progress.operation {
+                crate::monitor::OperationType::Idle => {
+                    format!("CachePilot\nCPU: {:.0}% | 内存: {:.0}%", 
+                        info.cpu.usage,
+                        info.memory.usage_percent
+                    )
+                }
+                crate::monitor::OperationType::Scanning => {
+                    format!("CachePilot\n🔍 扫描中 {:.0}%", progress.progress)
+                }
+                crate::monitor::OperationType::Cleaning => {
+                    format!("CachePilot\n🗑️ 清理中 {:.0}%", progress.progress)
+                }
+            };
+            let _ = tray.set_tooltip(Some(&tooltip));
+        }
+        
         thread::sleep(Duration::from_secs(TRAY_UPDATE_INTERVAL_SECS));
     });
 }

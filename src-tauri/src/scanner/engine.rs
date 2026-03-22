@@ -1,15 +1,29 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 
 use crate::models::{ScanProgress, ScanResult};
-use crate::monitor::set_scanning;
+use crate::monitor::{set_scanning, ProgressState, OperationType, MonitorState};
 use crate::scanner::rules::{get_scene_rules, scan_group_def};
 use crate::tray;
+use std::sync::Mutex;
 
 pub fn run_scan(app: &AppHandle, scene: &str, cancelled: Arc<AtomicBool>) {
     set_scanning(true);
+    
+    // 设置进度状态为扫描中
+    if let Some(state) = app.try_state::<Mutex<MonitorState>>() {
+        let monitor_state = state.inner().lock().unwrap();
+        let mut progress = monitor_state.progress.lock().unwrap();
+        *progress = ProgressState {
+            operation: OperationType::Scanning,
+            phase: "初始化...".to_string(),
+            progress: 0.0,
+            current_size: 0,
+            total_files: 0,
+        };
+    }
     
     let start = Instant::now();
     let scene_rules = get_scene_rules(scene);
@@ -21,7 +35,21 @@ pub fn run_scan(app: &AppHandle, scene: &str, cancelled: Arc<AtomicBool>) {
     for group_def in &group_defs {
         if cancelled.load(Ordering::Relaxed) {
             set_scanning(false);
+            // 重置进度状态
+            if let Some(state) = app.try_state::<Mutex<MonitorState>>() {
+                let monitor_state = state.inner().lock().unwrap();
+                let mut progress = monitor_state.progress.lock().unwrap();
+                *progress = ProgressState::default();
+            }
             return;
+        }
+
+        // 更新进度状态
+        if let Some(state) = app.try_state::<Mutex<MonitorState>>() {
+            let monitor_state = state.inner().lock().unwrap();
+            let mut progress = monitor_state.progress.lock().unwrap();
+            progress.phase = group_def.name.clone();
+            progress.progress = (scanned_groups as f64 / total_groups as f64) * 100.0;
         }
 
         // Emit progress
@@ -66,5 +94,13 @@ pub fn run_scan(app: &AppHandle, scene: &str, cancelled: Arc<AtomicBool>) {
     );
 
     set_scanning(false);
+    
+    // 重置进度状态
+    if let Some(state) = app.try_state::<Mutex<MonitorState>>() {
+        let monitor_state = state.inner().lock().unwrap();
+        let mut progress = monitor_state.progress.lock().unwrap();
+        *progress = ProgressState::default();
+    }
+    
     tray::notify_scan_complete(app, total_files, total_size);
 }

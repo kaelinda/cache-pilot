@@ -4,10 +4,30 @@ use sysinfo::System;
 
 use super::system_info::NetworkMonitorState;
 
+/// 当前操作类型
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum OperationType {
+    #[default]
+    Idle,
+    Scanning,
+    Cleaning,
+}
+
+/// 当前进度状态（用于托盘显示）
+#[derive(Debug, Clone, Default)]
+pub struct ProgressState {
+    pub operation: OperationType,
+    pub phase: String,
+    pub progress: f64,
+    pub current_size: u64,
+    pub total_files: u64,
+}
+
 /// 全局监控状态，复用 System 实例以优化性能
 pub struct MonitorState {
     pub system: Mutex<System>,
     pub network: Mutex<NetworkMonitorState>,
+    pub progress: Mutex<ProgressState>,
 }
 
 impl Default for MonitorState {
@@ -17,6 +37,7 @@ impl Default for MonitorState {
         Self {
             system: Mutex::new(sys),
             network: Mutex::new(NetworkMonitorState::default()),
+            progress: Mutex::new(ProgressState::default()),
         }
     }
 }

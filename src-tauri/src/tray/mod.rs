@@ -50,12 +50,30 @@ pub fn notify_scan_complete(app: &AppHandle, total_files: u64, total_size: u64) 
     show_notification(app, "扫描完成", &body);
 }
 
-pub fn notify_clean_complete(app: &AppHandle, cleaned_files: u64, cleaned_size: u64) {
-    let body = format!(
-        "已清理 {} 个文件，释放 {}。",
-        cleaned_files,
-        format_bytes(cleaned_size)
-    );
+pub fn notify_clean_complete(app: &AppHandle, cleaned_files: u64, cleaned_size: u64, failed_files: u64, errors: &[String]) {
+    let body = if failed_files > 0 {
+        let error_summary = errors.first().map(|e| {
+            if e.len() > 50 {
+                format!("{}...", &e[..50])
+            } else {
+                e.clone()
+            }
+        }).unwrap_or_default();
+        
+        format!(
+            "已清理 {} 个文件，释放 {}。失败 {} 个。\n错误: {}",
+            cleaned_files,
+            format_bytes(cleaned_size),
+            failed_files,
+            error_summary
+        )
+    } else {
+        format!(
+            "已清理 {} 个文件，释放 {}。",
+            cleaned_files,
+            format_bytes(cleaned_size)
+        )
+    };
 
     show_notification(app, "清理完成", &body);
 }
@@ -71,7 +89,12 @@ fn spawn_status_updater(app: AppHandle, tray_menu: TrayMenu<tauri::Wry>) {
             let state = monitor_state.inner().lock().unwrap();
             collect_system_info_with_state(&state.system, &state.network)
         };
+        let progress = {
+            let state = monitor_state.inner().lock().unwrap();
+            let x = state.progress.lock().unwrap().clone(); x
+        };
         let _ = tray_menu.update_status(&info);
+        let _ = tray_menu.update_progress(&progress);
         thread::sleep(Duration::from_secs(TRAY_UPDATE_INTERVAL_SECS));
     });
 }

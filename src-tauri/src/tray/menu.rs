@@ -5,13 +5,14 @@ use tauri::{
 
 use crate::{
     models::SystemInfoData,
-    monitor::{is_scanning_or_cleaning, format_bytes_per_second},
+    monitor::{is_scanning_or_cleaning, format_bytes_per_second, ProgressState, OperationType},
 };
 
 pub const TRAY_ID: &str = "cachepilot-tray";
 pub const MENU_ID_QUICK_SCAN: &str = "quick-scan";
 pub const MENU_ID_QUICK_CLEAN: &str = "quick-clean";
 pub const MENU_ID_SHOW_WINDOW: &str = "show-main-window";
+pub const MENU_ID_AUTOSTART: &str = "autostart";
 pub const MENU_ID_QUIT: &str = "quit";
 
 #[derive(Clone)]
@@ -20,9 +21,11 @@ pub struct TrayMenu<R: Runtime> {
     pub cpu_memory_item: MenuItem<R>,
     pub network_item: MenuItem<R>,
     pub disk_item: MenuItem<R>,
+    pub progress_item: MenuItem<R>,
     pub status_item: MenuItem<R>,
     pub quick_scan_item: MenuItem<R>,
     pub quick_clean_item: MenuItem<R>,
+    pub autostart_item: MenuItem<R>,
 }
 
 impl<R: Runtime> TrayMenu<R> {
@@ -47,6 +50,41 @@ impl<R: Runtime> TrayMenu<R> {
         
         Ok(())
     }
+
+    /// 更新进度显示
+    pub fn update_progress(&self, progress: &ProgressState) -> tauri::Result<()> {
+        let text = match progress.operation {
+            OperationType::Idle => "进度: --".to_string(),
+            OperationType::Scanning => {
+                format!(
+                    "🔍 扫描中 {:.0}% | {} | {} 项目",
+                    progress.progress,
+                    progress.phase,
+                    progress.total_files
+                )
+            }
+            OperationType::Cleaning => {
+                let size_str = format_bytes(progress.current_size);
+                format!(
+                    "🗑️ 清理中 {:.0}% | {} / {} 文件",
+                    progress.progress,
+                    progress.total_files,
+                    size_str
+                )
+            }
+        };
+        self.progress_item.set_text(text)
+    }
+
+    /// 更新开机自启动状态
+    pub fn update_autostart(&self, enabled: bool) -> tauri::Result<()> {
+        let text = if enabled {
+            "✅ 开机自启动: 已开启"
+        } else {
+            "⚙️ 开机自启动: 已关闭"
+        };
+        self.autostart_item.set_text(text)
+    }
 }
 
 pub fn build_tray_menu<R: Runtime, M: Manager<R>>(manager: &M) -> tauri::Result<TrayMenu<R>> {
@@ -55,9 +93,11 @@ pub fn build_tray_menu<R: Runtime, M: Manager<R>>(manager: &M) -> tauri::Result<
     let network_item = MenuItem::new(manager, "网络: ↑ 0 B/s  ↓ 0 B/s", false, None::<&str>)?;
     let disk_item = MenuItem::new(manager, "磁盘: -- GB 可用", false, None::<&str>)?;
 
+    let progress_item = MenuItem::new(manager, "进度: --", false, None::<&str>)?;
     let status_item = MenuItem::new(manager, "✅ 就绪", false, None::<&str>)?;
     let quick_scan_item = MenuItem::with_id(manager, MENU_ID_QUICK_SCAN, "🔍 快速扫描", true, None::<&str>)?;
     let quick_clean_item = MenuItem::with_id(manager, MENU_ID_QUICK_CLEAN, "🗑️ 一键清理", true, None::<&str>)?;
+    let autostart_item = MenuItem::with_id(manager, MENU_ID_AUTOSTART, "⚙️ 开机自启动: 已关闭", true, None::<&str>)?;
     let show_window_item =
         MenuItem::with_id(manager, MENU_ID_SHOW_WINDOW, "🖥️ 显示主窗口", true, None::<&str>)?;
     let quit_item = MenuItem::with_id(manager, MENU_ID_QUIT, "❌ 退出", true, None::<&str>)?;
@@ -70,11 +110,13 @@ pub fn build_tray_menu<R: Runtime, M: Manager<R>>(manager: &M) -> tauri::Result<
             &network_item,
             &disk_item,
             &PredefinedMenuItem::separator(manager)?,
+            &progress_item,
             &status_item,
             &PredefinedMenuItem::separator(manager)?,
             &quick_scan_item,
             &quick_clean_item,
             &PredefinedMenuItem::separator(manager)?,
+            &autostart_item,
             &show_window_item,
             &quit_item,
         ],
@@ -85,9 +127,11 @@ pub fn build_tray_menu<R: Runtime, M: Manager<R>>(manager: &M) -> tauri::Result<
         cpu_memory_item,
         network_item,
         disk_item,
+        progress_item,
         status_item,
         quick_scan_item,
         quick_clean_item,
+        autostart_item,
     })
 }
 
@@ -123,4 +167,25 @@ fn status_labels(info: &SystemInfoData) -> (String, String, String) {
 
 fn bytes_to_gb(bytes: u64) -> f64 {
     bytes as f64 / 1024_f64.powi(3)
+}
+
+fn format_bytes(bytes: u64) -> String {
+    if bytes == 0 {
+        return "0 B".into();
+    }
+
+    let units = ["B", "KB", "MB", "GB", "TB"];
+    let mut value = bytes as f64;
+    let mut unit_index = 0_usize;
+
+    while value >= 1024.0 && unit_index < units.len() - 1 {
+        value /= 1024.0;
+        unit_index += 1;
+    }
+
+    if unit_index == 0 {
+        format!("{value:.0} {}", units[unit_index])
+    } else {
+        format!("{value:.1} {}", units[unit_index])
+    }
 }

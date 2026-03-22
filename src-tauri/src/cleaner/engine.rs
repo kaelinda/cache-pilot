@@ -1,10 +1,11 @@
 use std::path::Path;
+use std::sync::Mutex;
 use std::time::Instant;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use walkdir::WalkDir;
 
 use crate::models::{CleanProgress, CleanResult};
-use crate::monitor::set_scanning;
+use crate::monitor::{set_scanning, ProgressState, OperationType, MonitorState};
 use crate::scanner::rules::expand_path;
 use crate::tray;
 
@@ -14,6 +15,19 @@ pub fn run_clean(
     move_to_trash: bool,
 ) {
     set_scanning(true);
+    
+    // 设置进度状态为清理中
+    if let Some(state) = app.try_state::<Mutex<MonitorState>>() {
+        let monitor_state = state.inner().lock().unwrap();
+        let mut progress = monitor_state.progress.lock().unwrap();
+        *progress = ProgressState {
+            operation: OperationType::Cleaning,
+            phase: "准备清理...".to_string(),
+            progress: 0.0,
+            current_size: 0,
+            total_files: 0,
+        };
+    }
     
     let start = Instant::now();
     let mut cleaned_size: u64 = 0;
@@ -40,6 +54,14 @@ pub fn run_clean(
 
     let total_files = all_files.len() as u64;
     let total_size: u64 = all_files.iter().map(|(_, s)| s).sum();
+    
+    // 更新进度状态的总文件数
+    if let Some(state) = app.try_state::<Mutex<MonitorState>>() {
+        let monitor_state = state.inner().lock().unwrap();
+        let mut progress = monitor_state.progress.lock().unwrap();
+        progress.total_files = total_files;
+        progress.phase = "清理中...".to_string();
+    }
 
     for (file_path, size) in &all_files {
         let path = Path::new(file_path);
@@ -61,6 +83,19 @@ pub fn run_clean(
                     errors.push(format!("{}: {}", file_path, e));
                 }
             }
+        }
+        
+        // 更新进度状态
+        if let Some(state) = app.try_state::<Mutex<MonitorState>>() {
+            let monitor_state = state.inner().lock().unwrap();
+            let mut progress = monitor_state.progress.lock().unwrap();
+            progress.progress = if total_files > 0 {
+                ((cleaned_files + failed_files) as f64 / total_files as f64) * 100.0
+            } else {
+                100.0
+            };
+            progress.current_size = cleaned_size;
+            progress.total_files = cleaned_files + failed_files;
         }
 
         let _ = app.emit(
@@ -89,10 +124,18 @@ pub fn run_clean(
             cleaned_files,
             failed_files,
             duration,
-            errors,
+            errors: errors.clone(),
         },
     );
 
     set_scanning(false);
-    tray::notify_clean_complete(app, cleaned_files, cleaned_size);
+    
+    // 重置进度状态
+    if let Some(state) = app.try_state::<Mutex<MonitorState>>() {
+        let monitor_state = state.inner().lock().unwrap();
+        let mut progress = monitor_state.progress.lock().unwrap();
+        *progress = ProgressState::default();
+    }
+    
+    tray::notify_clean_complete(app, cleaned_files, cleaned_size, failed_files, &errors);
 }

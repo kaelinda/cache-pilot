@@ -28,6 +28,11 @@ export interface NetworkInfo {
   transmitted: number;
 }
 
+export interface NetworkSpeed {
+  download: number;
+  upload: number;
+}
+
 export interface SystemInfo {
   hostname: string;
   osName: string;
@@ -38,4 +43,5 @@ export interface SystemInfo {
   memory: MemoryInfo;
   disks: DiskInfo[];
   networks: NetworkInfo[];
+  networkSpeed: NetworkSpeed;
 }

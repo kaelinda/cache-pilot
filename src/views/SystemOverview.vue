@@ -132,17 +132,18 @@ const rightRows = computed(() => {
 const networkRows = computed(() => {
   if (!systemInfo.value) return [];
   const nets = systemInfo.value.networks;
-  if (nets.length === 0) return [];
+  const speed = systemInfo.value.networkSpeed;
+  if (nets.length === 0 && !speed) return [];
   return [
     { label: "网络接口", value: nets[0]?.interface ?? "-", color: "" },
     {
       label: "下载速度",
-      value: `${formatSize(nets[0]?.received ?? 0)} ↓`,
+      value: `${formatSize(speed?.download ?? 0)} ↓`,
       color: "text-green-500",
     },
     {
       label: "上传速度",
-      value: `${formatSize(nets[0]?.transmitted ?? 0)} ↑`,
+      value: `${formatSize(speed?.upload ?? 0)} ↑`,
       color: "text-foreground",
     },
   ];

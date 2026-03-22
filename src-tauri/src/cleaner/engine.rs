@@ -5,6 +5,7 @@ use walkdir::WalkDir;
 
 use crate::models::{CleanProgress, CleanResult};
 use crate::scanner::rules::expand_path;
+use crate::tray;
 
 pub fn run_clean(
     app: &AppHandle,
@@ -88,4 +89,6 @@ pub fn run_clean(
             errors,
         },
     );
+
+    tray::notify_clean_complete(app, cleaned_files, cleaned_size);
 }

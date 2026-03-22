@@ -5,6 +5,7 @@ use tauri::{AppHandle, Emitter};
 
 use crate::models::{ScanProgress, ScanResult};
 use crate::scanner::rules::{get_scene_rules, scan_group_def};
+use crate::tray;
 
 pub fn run_scan(app: &AppHandle, scene: &str, cancelled: Arc<AtomicBool>) {
     let start = Instant::now();
@@ -59,4 +60,6 @@ pub fn run_scan(app: &AppHandle, scene: &str, cancelled: Arc<AtomicBool>) {
             scan_duration: duration,
         },
     );
+
+    tray::notify_scan_complete(app, total_files, total_size);
 }

@@ -38,6 +38,13 @@ pub struct NetworkInfo {
     pub transmitted: u64,
 }
 
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworkSpeed {
+    pub download: u64,
+    pub upload: u64,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SystemInfoData {
@@ -50,4 +57,5 @@ pub struct SystemInfoData {
     pub memory: MemoryInfo,
     pub disks: Vec<DiskInfo>,
     pub networks: Vec<NetworkInfo>,
+    pub network_speed: NetworkSpeed,
 }

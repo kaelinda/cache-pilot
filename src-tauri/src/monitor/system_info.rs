@@ -30,12 +30,16 @@ pub struct NetworkMonitorState {
     last_snapshot: Option<NetworkSnapshot>,
 }
 
-pub fn collect_system_info(network_state: &Mutex<NetworkMonitorState>) -> SystemInfoData {
+pub fn collect_system_info_with_state(
+    system: &Mutex<System>,
+    network_state: &Mutex<NetworkMonitorState>,
+) -> SystemInfoData {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
 
-    let mut sys = System::new_all();
+    // 复用全局 System 实例，增量刷新
+    let mut sys = system.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     sys.refresh_all();
 
     // CPU
@@ -120,7 +124,7 @@ pub fn collect_system_info(network_state: &Mutex<NetworkMonitorState>) -> System
         speed
     };
 
-    // System info
+    // System info（使用已刷新的 sys 实例）
     let hostname = System::host_name().unwrap_or_default();
     let os_name = System::name().unwrap_or_default();
     let os_version = System::os_version().unwrap_or_default();
@@ -184,7 +188,7 @@ fn calculate_network_speed(
     }
 }
 
-pub(crate) fn format_bytes_per_second(bytes: u64) -> String {
+pub fn format_bytes_per_second(bytes: u64) -> String {
     if bytes == 0 {
         return "0 B/s".into();
     }

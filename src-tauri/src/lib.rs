@@ -7,14 +7,14 @@ mod tray;
 
 use commands::scan::ScanState;
 use std::sync::Mutex;
-use monitor::system_info::NetworkMonitorState;
+use monitor::MonitorState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .manage(Mutex::new(ScanState::default()))
-        .manage(Mutex::new(NetworkMonitorState::default()))
+        .manage(Mutex::new(MonitorState::default()))
         .setup(|app| {
             tray::setup(app)?;
             Ok(())

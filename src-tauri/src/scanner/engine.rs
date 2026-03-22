@@ -4,10 +4,13 @@ use std::time::Instant;
 use tauri::{AppHandle, Emitter};
 
 use crate::models::{ScanProgress, ScanResult};
+use crate::monitor::set_scanning;
 use crate::scanner::rules::{get_scene_rules, scan_group_def};
 use crate::tray;
 
 pub fn run_scan(app: &AppHandle, scene: &str, cancelled: Arc<AtomicBool>) {
+    set_scanning(true);
+    
     let start = Instant::now();
     let scene_rules = get_scene_rules(scene);
     let group_defs = scene_rules.get_rule_groups();
@@ -17,6 +20,7 @@ pub fn run_scan(app: &AppHandle, scene: &str, cancelled: Arc<AtomicBool>) {
 
     for group_def in &group_defs {
         if cancelled.load(Ordering::Relaxed) {
+            set_scanning(false);
             return;
         }
 
@@ -61,5 +65,6 @@ pub fn run_scan(app: &AppHandle, scene: &str, cancelled: Arc<AtomicBool>) {
         },
     );
 
+    set_scanning(false);
     tray::notify_scan_complete(app, total_files, total_size);
 }

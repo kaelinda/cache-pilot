@@ -3,9 +3,9 @@ pub mod menu;
 
 use std::{sync::Mutex, thread, time::Duration};
 
-use tauri::{App, AppHandle, Manager};
+use tauri::{App, AppHandle, Manager, Runtime};
 
-use crate::monitor::system_info::{collect_system_info, NetworkMonitorState};
+use crate::monitor::{collect_system_info_with_state, MonitorState};
 
 use self::menu::{build_tray_menu, TrayMenu, TRAY_ID};
 
@@ -13,7 +13,11 @@ const TRAY_UPDATE_INTERVAL_SECS: u64 = 5;
 
 pub fn setup(app: &App) -> tauri::Result<()> {
     let tray_menu = build_tray_menu(app)?;
-    let initial_info = collect_system_info(app.state::<Mutex<NetworkMonitorState>>().inner());
+    let monitor_state = app.state::<Mutex<MonitorState>>();
+    let initial_info = {
+        let state = monitor_state.inner().lock().unwrap();
+        collect_system_info_with_state(&state.system, &state.network)
+    };
     tray_menu.update_status(&initial_info)?;
 
     let mut tray_builder = tauri::tray::TrayIconBuilder::with_id(TRAY_ID)
@@ -56,9 +60,17 @@ pub fn notify_clean_complete(app: &AppHandle, cleaned_files: u64, cleaned_size: 
     show_notification(app, "清理完成", &body);
 }
 
+pub fn notify_error<R: Runtime>(app: &AppHandle<R>, title: &str, message: &str) {
+    show_notification_with_handle(app, title, message);
+}
+
 fn spawn_status_updater(app: AppHandle, tray_menu: TrayMenu<tauri::Wry>) {
     thread::spawn(move || loop {
-        let info = collect_system_info(app.state::<Mutex<NetworkMonitorState>>().inner());
+        let monitor_state = app.state::<Mutex<MonitorState>>();
+        let info = {
+            let state = monitor_state.inner().lock().unwrap();
+            collect_system_info_with_state(&state.system, &state.network)
+        };
         let _ = tray_menu.update_status(&info);
         thread::sleep(Duration::from_secs(TRAY_UPDATE_INTERVAL_SECS));
     });
@@ -86,6 +98,19 @@ fn format_bytes(bytes: u64) -> String {
 }
 
 fn show_notification(_app: &AppHandle, title: &str, body: &str) {
+    let script = format!(
+        "display notification \"{}\" with title \"{}\"",
+        escape_applescript(body),
+        escape_applescript(title)
+    );
+
+    let _ = std::process::Command::new("osascript")
+        .arg("-e")
+        .arg(script)
+        .spawn();
+}
+
+fn show_notification_with_handle<R: Runtime>(_app: &AppHandle<R>, title: &str, body: &str) {
     let script = format!(
         "display notification \"{}\" with title \"{}\"",
         escape_applescript(body),

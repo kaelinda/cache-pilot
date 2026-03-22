@@ -4,6 +4,7 @@ use tauri::{AppHandle, Emitter};
 use walkdir::WalkDir;
 
 use crate::models::{CleanProgress, CleanResult};
+use crate::monitor::set_scanning;
 use crate::scanner::rules::expand_path;
 use crate::tray;
 
@@ -12,6 +13,8 @@ pub fn run_clean(
     paths: Vec<String>,
     move_to_trash: bool,
 ) {
+    set_scanning(true);
+    
     let start = Instant::now();
     let mut cleaned_size: u64 = 0;
     let mut cleaned_files: u64 = 0;
@@ -90,5 +93,6 @@ pub fn run_clean(
         },
     );
 
+    set_scanning(false);
     tray::notify_clean_complete(app, cleaned_files, cleaned_size);
 }

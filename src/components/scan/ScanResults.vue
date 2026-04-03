@@ -1,24 +1,59 @@
 <script setup lang="ts">
+import { ref } from "vue";
 import { useScanStore } from "@/stores/scan";
-import { useFormatSize, useFileActions } from "@/composables";
+import { useFormatSize, useFileActions, useSubdirs } from "@/composables";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Trash2, RotateCcw, Shield, Scale, Zap, FolderOpen } from "lucide-vue-next";
-import type { CleanMode } from "@/types";
+import {
+  Trash2,
+  RotateCcw,
+  Shield,
+  Scale,
+  Zap,
+  FolderOpen,
+  ChevronRight,
+  Loader2,
+  Folder,
+} from "lucide-vue-next";
+import type { CleanMode, SubDir } from "@/types";
 
 defineProps<{ scene: string }>();
 const scan = useScanStore();
 const { formatSize } = useFormatSize();
 const { showInFinder, handleClean } = useFileActions();
+const { loading, getSubdirs } = useSubdirs();
 
 const modeLabels: Record<CleanMode, { label: string; icon: typeof Shield }> = {
   safe: { label: "安全", icon: Shield },
   balanced: { label: "平衡", icon: Scale },
   deep: { label: "深度", icon: Zap },
 };
+
+// 子目录展开状态
+const expandedRules = ref(new Set<string>());
+const subdirsData = ref(new Map<string, SubDir[]>());
+
+async function toggleSubdirs(ruleId: string, rulePath: string) {
+  if (expandedRules.value.has(ruleId)) {
+    expandedRules.value.delete(ruleId);
+    return;
+  }
+
+  expandedRules.value.add(ruleId);
+
+  // 已有数据则不重复请求
+  if (subdirsData.value.has(ruleId)) return;
+
+  const subdirs = await getSubdirs(ruleId, rulePath);
+  subdirsData.value.set(ruleId, subdirs);
+}
+
+function formatTime(timestamp: number): string {
+  return new Date(timestamp * 1000).toLocaleDateString("zh-CN");
+}
 </script>
 
 <template>
@@ -86,36 +121,101 @@ const modeLabels: Record<CleanMode, { label: string; icon: typeof Shield }> = {
               <div
                 v-for="rule in group.rules"
                 :key="rule.id"
-                class="flex items-center justify-between py-1.5 pl-6"
+                class="py-1.5 pl-6"
               >
-                <div class="flex items-center gap-3">
-                  <Checkbox
-                    :model-value="rule.checked"
-                    @update:model-value="scan.toggleRule(group.id, rule.id)"
-                  />
-                  <span class="text-sm">{{ rule.name }}</span>
-                  <span
-                    v-if="rule.safetyLevel !== 'safe'"
-                    class="flex items-center gap-1 text-[11px]"
-                    :class="rule.safetyLevel === 'deep' ? 'text-red-500' : 'text-amber-500'"
-                  >
-                    <span
-                      class="h-1.5 w-1.5 rounded-full"
-                      :class="rule.safetyLevel === 'deep' ? 'bg-red-500' : 'bg-amber-500'"
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <Checkbox
+                      :model-value="rule.checked"
+                      @update:model-value="scan.toggleRule(group.id, rule.id)"
                     />
-                    {{ rule.safetyLevel === "deep" ? "高风险" : "需确认" }}
-                  </span>
+                    <span class="text-sm">{{ rule.name }}</span>
+                    <span
+                      v-if="rule.safetyLevel !== 'safe'"
+                      class="flex items-center gap-1 text-[11px]"
+                      :class="rule.safetyLevel === 'deep' ? 'text-red-500' : 'text-amber-500'"
+                    >
+                      <span
+                        class="h-1.5 w-1.5 rounded-full"
+                        :class="rule.safetyLevel === 'deep' ? 'bg-red-500' : 'bg-amber-500'"
+                      />
+                      {{ rule.safetyLevel === "deep" ? "高风险" : "需确认" }}
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-4 text-xs text-muted-foreground">
+                    <span>{{ rule.fileCount }} 文件</span>
+                    <span class="font-medium text-foreground">{{ formatSize(rule.size) }}</span>
+                    <button
+                      class="rounded p-1 text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground"
+                      title="在 Finder 中显示"
+                      @click.stop="showInFinder(rule.path)"
+                    >
+                      <FolderOpen class="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
-                <div class="flex items-center gap-4 text-xs text-muted-foreground">
-                  <span>{{ rule.fileCount }} 文件</span>
-                  <span class="font-medium text-foreground">{{ formatSize(rule.size) }}</span>
+
+                <!-- 子目录展开区域 -->
+                <div v-if="rule.subdirCount > 0" class="ml-9 mt-1">
                   <button
-                    class="rounded p-1 text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground"
-                    title="在 Finder 中显示"
-                    @click.stop="showInFinder(rule.path)"
+                    class="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    @click="toggleSubdirs(rule.id, rule.path)"
                   >
-                    <FolderOpen class="h-3.5 w-3.5" />
+                    <ChevronRight
+                      class="h-3 w-3 transition-transform duration-200"
+                      :class="{ 'rotate-90': expandedRules.has(rule.id) }"
+                    />
+                    {{ rule.subdirCount }} 个子目录
                   </button>
+
+                  <!-- 展开的子目录列表 -->
+                  <div
+                    v-if="expandedRules.has(rule.id)"
+                    class="mt-2 space-y-1 border-l-2 border-border pl-3"
+                  >
+                    <!-- 加载状态 -->
+                    <div
+                      v-if="loading && !subdirsData.get(rule.id)"
+                      class="flex items-center gap-2 py-2 text-xs text-muted-foreground"
+                    >
+                      <Loader2 class="h-3 w-3 animate-spin" />
+                      正在计算子目录大小...
+                    </div>
+
+                    <!-- 子目录列表 -->
+                    <div
+                      v-else-if="subdirsData.get(rule.id)?.length"
+                      class="space-y-1"
+                    >
+                      <div
+                        v-for="subdir in subdirsData.get(rule.id)"
+                        :key="subdir.path"
+                        class="flex items-center justify-between py-1.5 px-2 rounded hover:bg-muted/50 group"
+                      >
+                        <div class="flex items-center gap-2 text-xs min-w-0">
+                          <Folder class="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                          <span class="truncate" :title="subdir.name">{{ subdir.name }}</span>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs text-muted-foreground flex-shrink-0">
+                          <span>{{ formatTime(subdir.modifiedAt) }}</span>
+                          <span>{{ subdir.fileCount }} 文件</span>
+                          <span class="font-medium text-foreground">{{ formatSize(subdir.size) }}</span>
+                          <button
+                            class="opacity-0 group-hover:opacity-100 rounded p-1 text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground"
+                            title="在 Finder 中显示"
+                            @click.stop="showInFinder(subdir.path)"
+                          >
+                            <FolderOpen class="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- 空状态 -->
+                    <div v-else class="py-2 text-xs text-muted-foreground">
+                      暂无子目录
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

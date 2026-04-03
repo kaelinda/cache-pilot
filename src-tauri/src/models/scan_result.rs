@@ -2,6 +2,16 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct SubDir {
+    pub name: String,
+    pub path: String,
+    pub size: u64,
+    pub file_count: u64,
+    pub modified_at: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ScanRule {
     pub id: String,
     pub name: String,
@@ -11,6 +21,7 @@ pub struct ScanRule {
     pub file_count: u64,
     pub safety_level: String,
     pub checked: bool,
+    pub subdir_count: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

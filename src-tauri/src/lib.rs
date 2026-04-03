@@ -26,6 +26,7 @@ pub fn run() {
             commands::system::show_in_finder,
             commands::scan::start_scan,
             commands::scan::cancel_scan,
+            commands::scan::scan_subdirs,
             commands::clean::start_clean,
         ])
         .run(tauri::generate_context!())
